@@ -1,4 +1,4 @@
-# Last Arc: Tactics Analogue — Character Companion
+# Last Arc: Tactics Analogue — Companion
 
 <div align="center">
   <a href="https://last-arc.brianjamiel.dev">
