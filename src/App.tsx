@@ -230,23 +230,42 @@ export default function App() {
             </div>
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-2 mt-3 sm:max-w-lg lg:max-w-xl">
-          <button type="button" onClick={() => setIsEditorOpen(true)} className="min-h-12 rounded-lg border border-cyan-500/60 bg-[#07243a] text-cyan-100 text-xs sm:text-sm font-semibold flex flex-col sm:flex-row gap-1 items-center justify-center px-2 hover:bg-arc-cardHover shadow-[inset_0_0_14px_rgba(6,182,212,.1)]"><UserRound size={17} />Character</button>
-          <div className="min-w-0 [&>button]:!w-full [&>button]:!h-full [&>button]:!min-h-11 [&>button]:!text-xs [&>button]:!font-semibold">
-            <CharacterAdvancementControl />
-          </div>
-          <button type="button" onClick={() => setIsSyncOpen(true)} className="min-h-11 rounded-lg border border-cyan-500/60 bg-arc-bg text-cyan-100 text-xs sm:text-sm font-semibold flex flex-col sm:flex-row gap-1 items-center justify-center px-2 hover:bg-arc-cardHover"><Share2 size={17} />Share</button>
+        <div className="mt-3 grid grid-cols-3 gap-2 sm:max-w-lg lg:max-w-xl" aria-label="Character actions">
+          <button type="button" onClick={() => setIsEditorOpen(true)}
+            className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-cyan-500/60 bg-[#07243a] px-1.5 py-2 text-xs font-semibold text-cyan-100 shadow-[inset_0_0_14px_rgba(6,182,212,.1)] transition-colors hover:bg-arc-cardHover sm:flex-row sm:gap-2 sm:text-sm">
+            <UserRound size={18} aria-hidden="true" /><span>Character</span>
+          </button>
+          <CharacterAdvancementControl />
+          <button type="button" onClick={() => setIsSyncOpen(true)}
+            className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-cyan-500/60 bg-[#07243a] px-1.5 py-2 text-xs font-semibold text-cyan-100 shadow-[inset_0_0_14px_rgba(6,182,212,.1)] transition-colors hover:bg-arc-cardHover sm:flex-row sm:gap-2 sm:text-sm">
+            <Share2 size={18} aria-hidden="true" /><span>Share</span>
+          </button>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:max-w-lg lg:max-w-xl">
-          <div className="rounded-lg border border-arc-border bg-arc-bg px-3 py-2 flex items-center justify-center gap-3">
-            <Dice5 size={18} className="text-cyan-300" aria-hidden="true" />
-            <div><div className="text-[11px] text-slate-300 uppercase">Init Die</div><div className="font-bold text-emerald-300">{getInitDie(primaryClass)}</div></div>
+          <div className="flex min-w-0 items-center justify-center gap-3 rounded-lg border border-arc-border bg-arc-bg px-3 py-2">
+            <Dice5 size={20} className="shrink-0 text-cyan-300" aria-hidden="true" />
+            <div><div className="text-xs font-semibold uppercase tracking-wide text-slate-200">Init Die</div>
+              <div className="text-lg font-bold tabular-nums text-emerald-300">{getInitDie(primaryClass)}</div>
+            </div>
           </div>
-          <div className="rounded-lg border border-arc-border bg-arc-bg px-2 py-2 flex flex-col items-center justify-center">
-            <div className="flex items-center gap-2"><span className="text-[11px] text-slate-300 uppercase">Hero Pts</span><button type="button" onClick={resetHeroPoints} title="Reset Hero Points" aria-label="Reset Hero Points"><RefreshCw size={13} /></button></div>
-            <div className="mt-1 flex gap-2">{[...Array(getMaxHeroPoints(totalLevel))].map((_,i) => (
-              <button type="button" key={i} onClick={useHeroPoint} aria-label={`Use hero point ${i + 1}`} className={`w-5 h-5 rounded-full border border-amber-400 ${i < sheet.heroPoints ? 'bg-arc-gold' : 'bg-slate-700'}`} />
-            ))}</div>
+          <div className="flex min-w-0 flex-col items-center justify-center rounded-lg border border-arc-border bg-arc-bg px-2 py-2">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-200">Hero Pts</span>
+              <button type="button" onClick={resetHeroPoints} title="Reset Hero Points" aria-label="Reset Hero Points"
+                className="flex h-9 w-9 items-center justify-center rounded-md border border-arc-border text-slate-200 hover:border-cyan-400">
+                <RefreshCw size={15} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="mt-1 flex w-full items-center gap-1" aria-label={`Hero Points: ${sheet.heroPoints} of ${getMaxHeroPoints(totalLevel)} available`}>
+              {[...Array(getMaxHeroPoints(totalLevel))].map((_, i) => (
+                <button type="button" key={i} onClick={useHeroPoint} disabled={sheet.heroPoints === 0}
+                  aria-label={`Spend Hero Point (${sheet.heroPoints} remaining)`}
+                  title="Spend one Hero Point"
+                  className="flex h-11 min-w-0 flex-1 items-center justify-center rounded-md border border-transparent hover:border-amber-300 disabled:opacity-60">
+                  <span aria-hidden="true" className={`h-5 w-5 rounded-full border border-amber-300 ${i < sheet.heroPoints ? 'bg-arc-gold shadow-[0_0_8px_rgba(251,191,36,.45)]' : 'bg-slate-700'}`} />
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </header>

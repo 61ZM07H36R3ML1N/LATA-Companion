@@ -20,29 +20,16 @@ export function CharacterAdvancementControl() {
   return (
     <>
       <button
-  type="button"
-  onClick={() => setIsOpen(true)}
-  disabled={characterLevel >= 20}
-  title={
-    characterLevel >= 20
-      ? 'Maximum character level reached'
-      : 'Advance Character'
-  }
-  aria-label="Advance Character"
-  className="
-    flex items-center justify-center gap-1 rounded-lg px-2 py-2
-    bg-arc-bg
-    hover:bg-arc-cardHover
-    border border-arc-border
-    text-emerald-400
-    hover:border-emerald-400
-    transition-all
-    disabled:opacity-40
-    disabled:cursor-not-allowed
-  "
->
-  <ArrowUpCircle size={17} />\n  <span className="text-xs sm:text-sm">Level Up</span>
-</button>
+        type="button"
+        onClick={() => setIsOpen(true)}
+        disabled={characterLevel >= 20}
+        title={characterLevel >= 20 ? 'Maximum character level reached' : 'Advance Character'}
+        aria-label="Advance Character"
+        className="flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-lg border border-cyan-500/60 bg-[#07243a] px-1.5 py-2 text-xs font-semibold text-cyan-100 shadow-[inset_0_0_14px_rgba(6,182,212,.1)] transition-colors hover:bg-arc-cardHover focus-visible:outline-2 focus-visible:outline-cyan-300 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-row sm:gap-2 sm:text-sm"
+      >
+        <ArrowUpCircle size={18} aria-hidden="true" />
+        <span>Level Up</span>
+      </button>
 
       <CharacterAdvancementModal
         open={isOpen}
