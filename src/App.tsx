@@ -256,12 +256,12 @@ export default function App() {
                 <RefreshCw size={15} aria-hidden="true" />
               </button>
             </div>
-            <div className="mt-1 flex items-center gap-1" aria-label={`Hero Points: ${sheet.heroPoints} of ${getMaxHeroPoints(totalLevel)} available`}>
+            <div className="mt-1 flex w-full items-center gap-1" aria-label={`Hero Points: ${sheet.heroPoints} of ${getMaxHeroPoints(totalLevel)} available`}>
               {[...Array(getMaxHeroPoints(totalLevel))].map((_, i) => (
                 <button type="button" key={i} onClick={useHeroPoint} disabled={sheet.heroPoints === 0}
                   aria-label={`Spend Hero Point (${sheet.heroPoints} remaining)`}
                   title="Spend one Hero Point"
-                  className={`flex h-9 w-9 items-center justify-center rounded-md border border-transparent hover:border-amber-300 disabled:opacity-60`}>
+                  className="flex h-11 min-w-0 flex-1 items-center justify-center rounded-md border border-transparent hover:border-amber-300 disabled:opacity-60">
                   <span aria-hidden="true" className={`h-5 w-5 rounded-full border border-amber-300 ${i < sheet.heroPoints ? 'bg-arc-gold shadow-[0_0_8px_rgba(251,191,36,.45)]' : 'bg-slate-700'}`} />
                 </button>
               ))}
