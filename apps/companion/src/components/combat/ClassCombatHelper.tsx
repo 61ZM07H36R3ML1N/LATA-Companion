@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { rollDie, resolveRoll, type RollEvent } from '@lata/dice';
 import { Sparkles, Compass, BookOpen, Dices, Award, Zap } from 'lucide-react';
 import { ZODIAC_LIST, ZODIAC_SIGNS, type ZodiacSign } from '../../data/zodiac';
 import { calculateZodiacResonance, getTabulaRasaStats } from '../../engine/astrologyScholar';
@@ -6,10 +7,10 @@ import { getModifier } from '../../engine/formulas';
 import { useCharacterStore } from '../../store/useCharacterStore';
 
 interface ClassCombatHelpersProps {
-  onRoll: (sides: number, label: string, explodes?: boolean) => void;
+  onPublishRoll: (event: RollEvent) => void;
 }
 
-export default function ClassCombatHelpers({ onRoll }: ClassCombatHelpersProps) {
+export default function ClassCombatHelpers({ onPublishRoll }: ClassCombatHelpersProps) {
   const { sheet, updateMp, updateHp } = useCharacterStore();
 
   const isAstrologian = useMemo(
@@ -47,50 +48,63 @@ export default function ClassCombatHelpers({ onRoll }: ClassCombatHelpersProps) 
   );
 
   const handleTabulaRasaRoll = () => {
-    const roll = Math.floor(Math.random() * 100) + 1;
+    const event = resolveRoll({ sides: 100, label: 'Tabula Rasa', category: 'ability' });
+    const roll = event.total;
     const success = roll <= tabulaStats.effectiveChance;
     const hasEureka = sheet.talents.some((t) => t.toLowerCase().includes('eureka')) || tabulaStats.eurekaThreshold === 25;
     const eureka = hasEureka && roll <= tabulaStats.eurekaThreshold;
-    const intMod = Math.max(1, getModifier(sheet.baseAttributes.int));
+    const mpRestored = eureka ? Math.max(1, getModifier(sheet.baseAttributes.int)) : 0;
 
-    if (eureka) {
-      updateMp(intMod);
-    }
+    if (eureka) updateMp(mpRestored);
 
-    setLastTabulaResult({
-      roll,
-      targetChance: tabulaStats.effectiveChance,
+    setLastTabulaResult({ roll, targetChance: tabulaStats.effectiveChance, success, eureka, mpRestored });
+    onPublishRoll({
+      ...event,
       success,
-      eureka,
-      mpRestored: intMod
+      breakdown: [
+        `d100: ${roll}`,
+        `Target: ${tabulaStats.effectiveChance}`,
+        `Result: ${success ? 'Success' : 'Failure'}`,
+        `Eureka: ${eureka ? 'Triggered' : 'Not triggered'}`,
+        ...(eureka ? [`MP recovery bonus: ${mpRestored}`] : []),
+      ],
     });
-
-    onRoll(100, `Tabula Rasa (d100 vs ≤${tabulaStats.effectiveChance})`, false);
   };
 
   const handleVariateRoll = () => {
-    if (hasEruditeWand) {
-      const roll1 = Math.floor(Math.random() * variateSides) + 1;
-      const roll2 = Math.floor(Math.random() * variateSides) + 1;
-      const chosen = Math.max(roll1, roll2);
-      onRoll(
-        variateSides,
-        `Mathmagician Variate d${variateSides} [Erudite Wand: ${roll1}, ${roll2} -> Pick ${chosen}]`,
-        false
-      );
-    } else {
-      onRoll(variateSides, `Mathmagician Variate d${variateSides}`, false);
+    const label = `Mathmagician Variate d${variateSides}`;
+    if (!hasEruditeWand) {
+      onPublishRoll(resolveRoll({ sides: variateSides, label, category: 'ability' }));
+      return;
     }
+    const roll1 = rollDie(variateSides);
+    const roll2 = rollDie(variateSides);
+    const chosen = Math.max(roll1, roll2);
+    onPublishRoll({
+      label: `${label} (Erudite Wand)`,
+      category: 'ability',
+      sides: variateSides,
+      rolls: [roll1, roll2],
+      modifier: 0,
+      total: chosen,
+      exploded: false,
+      breakdown: [`First roll: ${roll1}`, `Second roll: ${roll2}`, 'Erudite Wand: Keep highest', `Selected result: ${chosen}`],
+    });
   };
 
   const handlePedagogyAid = () => {
-    const raw = Math.floor(Math.random() * 20) + 1;
+    const raw = rollDie(20);
     const finalVal = raw >= 2 && raw <= 7 ? 8 : raw;
-    onRoll(
-      20,
-      `Pedagogy Aid Another [Rolled ${raw} -> Elevated to ${finalVal}]`,
-      false
-    );
+    onPublishRoll({
+      label: 'Pedagogy Aid Another',
+      category: 'ability',
+      sides: 20,
+      rolls: [raw],
+      modifier: finalVal - raw,
+      total: finalVal,
+      exploded: false,
+      breakdown: [`Natural roll: ${raw}`, `Pedagogy adjustment: +${finalVal - raw}`, `Final result: ${finalVal}`],
+    });
   };
 
   // If the character has neither class, allow viewing as an Arcana Helper toggle
@@ -183,7 +197,15 @@ export default function ClassCombatHelpers({ onRoll }: ClassCombatHelpersProps) 
                 type="button"
                 onClick={() => {
                   updateHp(resonance.beneficHpBonus);
-                  onRoll(1, `Benefic Wave (+${resonance.beneficHpBonus} HP)`, false);
+                  onPublishRoll({
+                    label: 'Benefic Wave',
+                    category: 'resource',
+                    rolls: [],
+                    modifier: resonance.beneficHpBonus,
+                    total: resonance.beneficHpBonus,
+                    exploded: false,
+                    breakdown: [`HP recovery bonus: +${resonance.beneficHpBonus}`],
+                  });
                 }}
                 className="px-2.5 py-1 text-xs bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 rounded flex items-center gap-1 font-semibold transition-all"
               >
@@ -195,7 +217,15 @@ export default function ClassCombatHelpers({ onRoll }: ClassCombatHelpersProps) 
                 type="button"
                 onClick={() => {
                   updateMp(resonance.maleficMpBonus);
-                  onRoll(1, `Malefic Surge (+${resonance.maleficMpBonus} MP)`, false);
+                  onPublishRoll({
+                    label: 'Malefic Surge',
+                    category: 'resource',
+                    rolls: [],
+                    modifier: resonance.maleficMpBonus,
+                    total: resonance.maleficMpBonus,
+                    exploded: false,
+                    breakdown: [`MP recovery bonus: +${resonance.maleficMpBonus}`],
+                  });
                 }}
                 className="px-2.5 py-1 text-xs bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 rounded flex items-center gap-1 font-semibold transition-all"
               >
@@ -256,7 +286,7 @@ export default function ClassCombatHelpers({ onRoll }: ClassCombatHelpersProps) 
               </span>
               {lastTabulaResult.eureka && (
                 <span className="text-[10px] px-1.5 py-0.2 bg-amber-500/20 text-amber-300 rounded border border-amber-500/40 font-bold flex items-center gap-1">
-                  <Sparkles size={11} /> Eureka! +{lastTabulaResult.mpRestored} MP refunded
+                  <Sparkles size={11} /> Eureka! +{lastTabulaResult.mpRestored} MP recovery bonus
                 </span>
               )}
             </div>

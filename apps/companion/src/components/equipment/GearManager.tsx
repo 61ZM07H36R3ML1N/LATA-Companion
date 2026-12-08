@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { resolveRoll, type RollEvent } from '@lata/dice';
 import { Shield, Swords, ShieldAlert, Package, Book, Eye, Music, Sparkles } from 'lucide-react';
 import { WEAPONS, ARMORS, SHIELDS, MASKS, TOMES, INSTRUMENTS } from '../../data';
 import { useCharacterStore } from '../../store/useCharacterStore';
@@ -8,11 +9,11 @@ import { rollWeaponDamage, toCombatWeapon, type RollResult } from '../../engine/
 
 
 interface GearManagerProps {
-  onRoll: (sides: number, label: string, explodes?: boolean) => void;
+  onPublishRoll: (event: RollEvent) => void;
   onCombatResult: (label: string, result: RollResult) => void;
 }
 
-export default function GearManager({ onRoll, onCombatResult }: GearManagerProps) {
+export default function GearManager({ onPublishRoll, onCombatResult }: GearManagerProps) {
   const { sheet, importSheet } = useCharacterStore();
 
   const mainHand = sheet.equipped.mainHand;
@@ -337,7 +338,23 @@ export default function GearManager({ onRoll, onCombatResult }: GearManagerProps
             </div>
             <button
               type="button"
-              onClick={() => onRoll(20, `${offHand.name} Block Check (+${offHand.atkBonus || 0})`, false)}
+              onClick={() => {
+                const event = resolveRoll({
+                  sides: 20,
+                  label: `${offHand.name} Block Check`,
+                  category: 'skill',
+                  modifier: offHand.atkBonus ?? 0,
+                  explodes: false,
+                });
+
+                onPublishRoll({
+                  ...event,
+                  breakdown: [
+                    `d20: ${event.rolls[0]}`,
+                    `Shield bonus: ${event.modifier}`,
+                  ],
+                });
+              }}
               className="px-3 py-1 bg-arc-bg hover:bg-arc-cardHover border border-arc-border rounded text-emerald-400 font-semibold transition-all shadow-sm"
             >
               Block (d20)
@@ -347,7 +364,7 @@ export default function GearManager({ onRoll, onCombatResult }: GearManagerProps
       </div>
 
       {/* Interactive Class Arcana & Resonance Helpers */}
-      <ClassCombatHelpers onRoll={onRoll} />
+      <ClassCombatHelpers onPublishRoll={onPublishRoll} />
     </div>
   );
 }

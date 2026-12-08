@@ -20,13 +20,18 @@ import {
   MessageCircle
 } from 'lucide-react';
 import { useCharacterStore, getMaxHeroPoints } from './store/useCharacterStore';
-import { getModifier, getTotalLevel, calculateDefensesWithBreak, rollExplodingDie } from './engine/formulas';
+import {
+  getModifier,
+  getTotalLevel,
+  calculateDefensesWithBreak,
+} from './engine/formulas';
 import { ZODIAC_SIGNS } from './data/zodiac';
 import CharacterEditorModal from './components/character/CharacterEditorModal';
 import CharacterPortrait from './components/character/CharacterPortrait';
 import CharacterAdvancementControl from './components/character/CharacterAdvancementControl';
 import JsonSyncModal from './components/character/JsonSyncModal';
 import VersionModal from './components/shared/VersionModal';
+import DiceRoller from './components/combat/DiceRoller';
 import GearManager from './components/equipment/GearManager';
 import ResourceBar from './components/combat/ResourceBar';
 import BreakGaugeTracker from './components/combat/BreakGaugeTracker';
@@ -36,14 +41,11 @@ import CharacterHistoryTab from './components/character/CharacterHistoryTab';
 import NotesTab from './components/notes/NotesTab';
 import type { AttributeKey } from './types/index';
 import type { RollResult } from './engine/combat';
+import { resolveRoll, type RollEvent } from '@lata/dice';
 
-interface DiceLogEntry {
-  label: string;
-  rolls: number[];
-  total: number;
-  exploded: boolean;
-  breakdown?: string[];
-}
+
+const MAX_DICE_LOG_ENTRIES = 10;
+
 declare const __APP_VERSION__: string;
 export default function App() {
   const { 
@@ -60,7 +62,7 @@ export default function App() {
   const [isEditorOpen, setIsEditorOpen] = useState<boolean>(false);
   const [isSyncOpen, setIsSyncOpen] = useState<boolean>(false);
   const [isVersionOpen, setIsVersionOpen] = useState<boolean>(false);
-  const [diceLog, setDiceLog] = useState<DiceLogEntry[]>([]);
+  const [diceLog, setDiceLog] = useState<RollEvent[]>([]);
   const totalLevel = useMemo(() => getTotalLevel(sheet), [sheet]);
   const defenses = useMemo(() => calculateDefensesWithBreak(sheet), [sheet]);
   const primaryClass = sheet.classes[0]?.name || 'Warrior';
@@ -85,38 +87,32 @@ export default function App() {
     });
     return { maxHp: Math.max(1, hp), maxMp: Math.max(0, mp) };
   }, [sheet.classes, vitMod, mndMod]);
-  const handleRoll = useCallback((sides: number, label: string, explodes = false) => {
-    let rolls: number[];
-    let total: number;
-    let wasExploded = false;
-    if (explodes) {
-      const res = rollExplodingDie(sides);
-      rolls = res.rolls;
-      total = res.total;
-      wasExploded = res.rolls.length > 1;
-    } else {
-      const roll = Math.floor(Math.random() * sides) + 1;
-      rolls = [roll];
-      total = roll;
-    }
-    const newEntry = {
-      label: explodes ? `${label} (Exploding)` : label,
-      rolls,
-      total,
-      exploded: wasExploded
-    };
-    setDiceLog((prev) => [newEntry, ...prev.slice(0, 9)]);
+  const publishRoll = useCallback((event: RollEvent) => {
+    setDiceLog((previous) => [event, ...previous.slice(0, MAX_DICE_LOG_ENTRIES - 1)]);
   }, []);
+
+  const handleRoll = useCallback((sides: number, label: string, explodes = false): RollEvent => {
+    const event = resolveRoll({
+      sides,
+      label: explodes ? `${label} (Exploding)` : label,
+      category: 'standard',
+      explodes,
+    });
+    publishRoll(event);
+    return event;
+  }, [publishRoll]);
+
   const handleCombatResult = useCallback((label: string, result: RollResult) => {
-    const entry: DiceLogEntry = {
+    publishRoll({
       label,
+      category: 'standard',
       rolls: result.rolls,
+      modifier: result.modifier,
       total: result.total,
       exploded: result.breakdown.some((part) => part.includes('(exploded)')),
       breakdown: result.breakdown,
-    };
-    setDiceLog((prev) => [entry, ...prev.slice(0, 9)]);
-  }, []);
+    });
+  }, [publishRoll]);
   const getInitDie = (className: string) => {
     switch (className) {
       case 'Rogue':
@@ -344,50 +340,8 @@ export default function App() {
                 <ResourceBar kind="mp" current={sheet.currentMp} max={maxMp} onChange={updateMp} />
               </section>
               <BreakGaugeTracker step={sheet.breakStep} onChange={setBreakStep} />
-              {/* DICE TRAY */}
-        <section className="bg-arc-card p-3 rounded-lg border border-arc-border">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5 uppercase">
-              <Dice5 size={14} className="text-arc-accent" /> Dice Roller & Explosions
-            </span>
-            <span className="text-[10px] text-slate-400">Max rolls explode automatically</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {[4, 6, 8, 10, 12, 20].map((sides) => (
-              <button
-                key={sides}
-                onClick={() => handleRoll(sides, `d${sides}`, sides <= 12)}
-                className="flex-1 min-w-[55px] py-1.5 bg-arc-bg hover:bg-arc-cardHover border border-arc-border rounded text-xs font-semibold hover:border-arc-accent transition-all"
-              >
-                d{sides}
-              </button>
-            ))}
-          </div>
-          {diceLog.length > 0 && (
-          <div className="mt-2.5 space-y-2">
-            <div className="p-2 bg-slate-950 rounded border border-arc-border flex items-center justify-between gap-2 text-xs font-mono overflow-x-auto">
-              <div className="flex items-center gap-2">
-                <span className="text-slate-400">{diceLog[0].label}:</span>
-                <span className="text-slate-200">[{diceLog[0].rolls.join(', ')}]</span>
-                {diceLog[0].exploded && (
-                  <span className="text-[10px] px-1 py-0.2 bg-amber-500/20 text-amber-300 rounded border border-amber-500/30">
-                    EXPLODED!
-                  </span>
-                )}
-              </div>
-              <div className="font-bold text-arc-accent text-sm pl-2 whitespace-nowrap">Total: {diceLog[0].total}</div>
-            </div>
-            {diceLog[0].breakdown && (
-              <div className="p-2 bg-slate-950 rounded border border-arc-border text-[11px] font-mono text-slate-400 space-y-1">
-                {diceLog[0].breakdown.map((line, index) => (
-                  <div key={index}>{line}</div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </section>
-              <GearManager onRoll={handleRoll} onCombatResult={handleCombatResult} />
+              <DiceRoller onRoll={handleRoll} history={diceLog} />
+              <GearManager onPublishRoll={publishRoll} onCombatResult={handleCombatResult} />
             </div>
           )}
           {activeView === 'skills' && <SkillTable onRoll={handleRoll} />}

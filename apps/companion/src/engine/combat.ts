@@ -1,7 +1,23 @@
 import type { CharacterSheet, Equipment } from '../types';
+
+import {
+  rollDie,
+  rollExplodingDie,
+  parseDamageExpression,
+  type RandomSource,
+} from '@lata/dice';
+
 import { getModifier } from './formulas';
 import { calculateSkill } from './skills';
 import { getBreakState } from './breakGauge';
+
+// Legacy compatibility exports.
+export { parseDamageExpression } from '@lata/dice';
+export type { DamageExpression } from '@lata/dice';
+
+// ============================================================
+// Combat Types
+// ============================================================
 
 export const ATTACK_SKILLS = [
   '1-Handed',
@@ -13,13 +29,8 @@ export const ATTACK_SKILLS = [
 ] as const;
 
 export type AttackSkill = (typeof ATTACK_SKILLS)[number];
-export type DamageAttribute = 'str' | 'none';
 
-export interface DamageExpression {
-  count: number;
-  sides: number;
-  flatBonus: number;
-}
+export type DamageAttribute = 'str' | 'none';
 
 export interface CombatWeapon {
   name: string;
@@ -49,90 +60,38 @@ export interface RollResult {
   breakdown: string[];
 }
 
-type RandomSource = () => number;
-
-function rollDie(
-  sides: number,
-  random: RandomSource,
-): number {
-  const value = random();
-
-  if (
-    !Number.isFinite(value) ||
-    value < 0 ||
-    value >= 1
-  ) {
-    throw new Error(
-      'Random source must return a value in [0, 1).',
-    );
-  }
-
-  return Math.floor(value * sides) + 1;
+export interface DamageModifierBreakdown {
+  strengthBonus: number;
+  wandworkBonus: number;
+  situationalBonus: number;
+  total: number;
 }
 
+// ============================================================
+// Dice Compatibility
+// ============================================================
+
+/**
+ * Resolves an exploding damage die through the V2 dice engine.
+ *
+ * Preserves the original combat engine return structure.
+ */
 export function rollExplodingDamageDie(
   sides: number,
   random: RandomSource = Math.random,
 ): { rolls: number[] } {
-  if (!Number.isSafeInteger(sides) || sides < 2) {
-    throw new Error('Invalid die size.');
-  }
+  const { rolls } = rollExplodingDie(sides, random);
 
-  const rolls: number[] = [];
-  const MAX_ROLLS = 1000;
-
-  for (let i = 0; i < MAX_ROLLS; i++) {
-    const result = rollDie(sides, random);
-
-    rolls.push(result);
-
-    // Stop when the die does not roll its maximum.
-    if (result !== sides) {
-      return { rolls };
-    }
-  }
-
-  throw new Error(
-    'Exploding die exceeded maximum roll count.',
-  );
+  return { rolls };
 }
 
-export function parseDamageExpression(
-  expression: string,
-): DamageExpression {
-  const normalized = expression.replace(/\s+/g, '');
+// ============================================================
+// Weapon Conversion
+// ============================================================
 
-  const match = /^(\d+)d(\d+)([+-]\d+)?$/i.exec(
-    normalized,
-  );
-
-  if (!match) {
-    throw new Error(
-      `Invalid damage expression: ${expression}`,
-    );
-  }
-
-  const count = Number(match[1]);
-  const sides = Number(match[2]);
-  const flatBonus = Number(match[3] ?? 0);
-
-  if (
-    !Number.isSafeInteger(count) ||
-    !Number.isSafeInteger(sides) ||
-    !Number.isSafeInteger(flatBonus) ||
-    count < 1 ||
-    count > 100 ||
-    sides < 2 ||
-    sides > 1000
-  ) {
-    throw new Error(
-      `Unsupported damage expression: ${expression}`,
-    );
-  }
-
-  return { count, sides, flatBonus };
-}
-
+/**
+ * Converts an equipment entry into a combat-ready weapon.
+ */
 export function toCombatWeapon(
   equipment: Equipment,
 ): CombatWeapon {
@@ -150,6 +109,13 @@ export function toCombatWeapon(
   };
 }
 
+// ============================================================
+// Attack Modifiers
+// ============================================================
+
+/**
+ * Calculates the combined modifier for a weapon attack.
+ */
 export function calculateAttackModifier(
   weapon: CombatWeapon,
   options: AttackOptions,
@@ -162,6 +128,9 @@ export function calculateAttackModifier(
   );
 }
 
+/**
+ * Calculates an attack modifier using character skill data.
+ */
 export function calculateCharacterAttackModifier(
   sheet: CharacterSheet,
   weapon: CombatWeapon,
@@ -185,6 +154,13 @@ export function calculateCharacterAttackModifier(
   });
 }
 
+// ============================================================
+// Attack Resolution
+// ============================================================
+
+/**
+ * Resolves a standard d20 weapon attack.
+ */
 export function rollWeaponAttack(
   weapon: CombatWeapon,
   options: AttackOptions,
@@ -212,6 +188,9 @@ export function rollWeaponAttack(
   };
 }
 
+/**
+ * Resolves a weapon attack using character skill proficiency.
+ */
 export function rollCharacterWeaponAttack(
   sheet: CharacterSheet,
   weapon: CombatWeapon,
@@ -240,10 +219,20 @@ export function rollCharacterWeaponAttack(
   );
 }
 
-export function calculateDamageModifier(
+// ============================================================
+// Damage Modifiers
+// ============================================================
+
+/**
+ * Resolves individual damage modifiers.
+ *
+ * This is the authoritative implementation for both
+ * damage previews and actual damage rolls.
+ */
+export function calculateDamageModifierBreakdown(
   sheet: CharacterSheet,
   options: DamageOptions,
-): number {
+): DamageModifierBreakdown {
   const strengthBonus =
     options.attribute === 'str'
       ? getModifier(sheet.baseAttributes.str)
@@ -258,13 +247,43 @@ export function calculateDamageModifier(
       ? getModifier(sheet.baseAttributes.int)
       : 0;
 
-  return (
-    strengthBonus +
-    wandworkBonus +
-    (options.situationalBonus ?? 0)
-  );
+  const situationalBonus =
+    options.situationalBonus ?? 0;
+
+  return {
+    strengthBonus,
+    wandworkBonus,
+    situationalBonus,
+    total:
+      strengthBonus +
+      wandworkBonus +
+      situationalBonus,
+  };
 }
 
+/**
+ * Calculates the combined character damage modifier.
+ *
+ * Weapon flat bonuses are handled separately during
+ * weapon damage resolution.
+ */
+export function calculateDamageModifier(
+  sheet: CharacterSheet,
+  options: DamageOptions,
+): number {
+  return calculateDamageModifierBreakdown(
+    sheet,
+    options,
+  ).total;
+}
+
+// ============================================================
+// Damage Resolution
+// ============================================================
+
+/**
+ * Resolves weapon damage using exploding damage dice.
+ */
 export function rollWeaponDamage(
   sheet: CharacterSheet,
   weapon: CombatWeapon,
@@ -279,7 +298,7 @@ export function rollWeaponDamage(
   const breakdown: string[] = [];
 
   for (let i = 0; i < expression.count; i++) {
-    const result = rollExplodingDamageDie(
+    const result = rollExplodingDie(
       expression.sides,
       random,
     );
@@ -300,34 +319,19 @@ export function rollWeaponDamage(
     0,
   );
 
-  const strengthBonus =
-    options.attribute === 'str'
-      ? getModifier(sheet.baseAttributes.str)
-      : 0;
-
-  const hasWandwork = sheet.talents.some(
-    (talent) => talent.toLowerCase() === 'wandwork',
+  const modifiers = calculateDamageModifierBreakdown(
+    sheet,
+    options,
   );
 
-  const wandworkBonus =
-    options.applyWandwork && hasWandwork
-      ? getModifier(sheet.baseAttributes.int)
-      : 0;
-
-  const situationalBonus =
-    options.situationalBonus ?? 0;
-
   const modifier =
-    expression.flatBonus +
-    strengthBonus +
-    wandworkBonus +
-    situationalBonus;
+    expression.flatBonus + modifiers.total;
 
   breakdown.push(
     `Weapon flat bonus: ${expression.flatBonus}`,
-    `Strength: ${strengthBonus}`,
-    `Wandwork: ${wandworkBonus}`,
-    `Situational: ${situationalBonus}`,
+    `Strength: ${modifiers.strengthBonus}`,
+    `Wandwork: ${modifiers.wandworkBonus}`,
+    `Situational: ${modifiers.situationalBonus}`,
   );
 
   return {
@@ -339,6 +343,14 @@ export function rollWeaponDamage(
   };
 }
 
+// ============================================================
+// Break Gauge Integration
+// ============================================================
+
+/**
+ * Resolves a character weapon attack while accounting
+ * for the current Break Gauge state.
+ */
 export function rollCharacterWeaponAttackWithBreak(
   sheet: CharacterSheet,
   weapon: CombatWeapon,
