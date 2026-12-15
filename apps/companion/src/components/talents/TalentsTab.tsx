@@ -3,7 +3,9 @@ import { Zap, LockKeyhole } from 'lucide-react';
 import { useCharacterStore } from '../../store/useCharacterStore';
 import ProgressionAbilityPanel from './ProgressionAbilityPanel';
 
-import technicksRegistry from '../../data/technicks.registry.json';
+import {
+  TECHNICKS_REGISTRY as technicksRegistry,
+} from '@lata/game-data';
 
 interface TechnickDefinition {
   name: string;

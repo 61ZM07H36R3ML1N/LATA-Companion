@@ -1,6 +1,8 @@
 import type { AbilityAcquisition, AbilitySlot } from '../types/abilities';
-import technicks from '../data/technicks.registry.json';
-import talents from '../data/talents.registry.json';
+import {
+  TECHNICKS_REGISTRY as technicks,
+  TALENTS_REGISTRY as talents,
+} from '@lata/game-data';
 
 /** Draft registry transcribed from existing app data. Not yet a complete audited Corebook registry. */
 export interface AbilityRule {

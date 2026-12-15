@@ -1,27 +1,23 @@
-import races from '../data/races.json';
+import { RACES } from '@lata/game-data';
 
-export const SIZE_RANKS = {
-  Tiny: 0,
-  Small: 1,
-  Medium: 2,
-  Large: 3,
-} as const;
+import {
+  isCreatureSize,
+  type CreatureSize,
+} from '@lata/types';
 
-export type CreatureSize = keyof typeof SIZE_RANKS;
+// Preserve existing engine imports.
+export {
+  SIZE_RANKS,
+  isCreatureSize,
+  getSizeRank,
+} from '@lata/types';
 
-export function isCreatureSize(
-  value: string,
-): value is CreatureSize {
-  return Object.prototype.hasOwnProperty.call(
-    SIZE_RANKS,
-    value,
-  );
-}
+export type { CreatureSize } from '@lata/types';
 
-export function getSizeRank(size: CreatureSize): number {
-  return SIZE_RANKS[size];
-}
-
+/**
+ * Resolves a character's creature size using
+ * the authoritative race registry.
+ */
 export function resolveCharacterSize(
   race: string,
   override?: CreatureSize,
@@ -30,14 +26,16 @@ export function resolveCharacterSize(
 
   const normalized = race.trim().toLowerCase();
 
-  const matchedRace = races.find(
-    entry =>
+  const matchedRace = RACES.find(
+    (entry) =>
       entry.id.toLowerCase() === normalized ||
       entry.name.toLowerCase() === normalized,
   );
 
   if (!matchedRace) {
-    throw new Error(`Unknown character race: ${race}`);
+    throw new Error(
+      `Unknown character race: ${race}`,
+    );
   }
 
   if (!isCreatureSize(matchedRace.size)) {
