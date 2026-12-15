@@ -1,38 +1,30 @@
 import type { ZodiacSign } from '../data/zodiac';
 import type { AbilityProgressionState } from './abilities';
 
-export type AttributeKey = 'str' | 'vit' | 'agi' | 'int' | 'mnd' | 'chr';
+import type {
+  AttributeKey,
+  AttributeScores,
+  AttributeAdjustments,
+  Equipment,
+  EquippedItems,
+} from '@lata/types';
 
-export type DamageType = 
-  | 'blunt' | 'piercing' | 'slashing' 
-  | 'cold' | 'dark' | 'electric' | 'fire' | 'holy' 
-  | 'unaspected';
+// Legacy compatibility exports.
+// Existing application imports remain supported.
 
-export type EquipmentSlot = 
-  | 'mainHand' 
-  | 'offHand' 
-  | 'armor' 
-  | 'accessory'
-  | 'mask'
-  | 'tome'
-  | 'instrument';
+export type {
+  AttributeKey,
+  AttributeScores,
+  AttributeAdjustments,
+  DamageType,
+  EquipmentSlot,
+  Equipment,
+  EquippedItems,
+} from '@lata/types';
 
-export interface Equipment {
-  id: string;
-  name: string;
-  slot: EquipmentSlot;
-  bulk: number;
-  damageDice?: string;
-  damageType?: DamageType;
-  atkBonus?: number;
-  reflexBonus?: number;
-  dr?: number;
-  maxAgiBonus?: number;
-  checkPenalty?: number;
-  performanceBonus?: number;
-  specialText?: string;
-  availability?: string;
-}
+// ============================================================
+// Character Domain
+// ============================================================
 
 export interface CharacterSheet {
   id: string;
@@ -41,54 +33,46 @@ export interface CharacterSheet {
   ethos: string;
   zodiacSign: ZodiacSign;
 
-abilityProgression?: AbilityProgressionState;
+  // Ability acquisition and progression history.
+  abilityProgression?: AbilityProgressionState;
 
+  // Character class progression.
   classes: Array<{
     name: string;
     level: number;
   }>;
 
-  // Raw attribute scores before racial and level bonuses
-  baseAttributes: {
-    str: number;
-    vit: number;
-    agi: number;
-    int: number;
-    mnd: number;
-    chr: number;
-  };
+  // Raw attribute scores before racial and level bonuses.
+  baseAttributes: AttributeScores;
 
-  // Human / Half-Elf flexible racial +2 selection
+  // Human / Half-Elf flexible racial +2 selection.
   racialAttributeChoice?: AttributeKey;
 
-  // Attribute increases earned through character progression
-  attributeIncreases?: Partial<Record<AttributeKey, number>>;
+  // Attribute increases earned through progression.
+  attributeIncreases?: AttributeAdjustments;
 
+  // Character resources.
   currentHp: number;
   tempHp: number;
+
   currentMp: number;
   tempMp: number;
 
   breakStep: number;
   heroPoints: number;
+
+  // Currency and personal notes.
   gold: number;
   notes: string;
 
+  // Skills and acquired abilities.
   trainedSkills: string[];
   focusedSkills: string[];
+
   technicks: string[];
   talents: string[];
 
-  equipped: {
-    mainHand?: Equipment;
-    offHand?: Equipment;
-    armor?: Equipment;
-    mask?: Equipment;
-    tome?: Equipment;
-    instrument?: Equipment;
-    accessory1?: Equipment;
-    accessory2?: Equipment;
-  };
-
+  // Equipment and inventory.
+  equipped: EquippedItems;
   inventory: Equipment[];
 }
