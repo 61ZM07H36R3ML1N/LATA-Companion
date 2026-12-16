@@ -1,20 +1,38 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { resolveRoll, type RollEvent } from '@lata/dice';
 import { Shield, Swords, ShieldAlert, Package, Book, Eye, Music, Sparkles } from 'lucide-react';
 import { WEAPONS, ARMORS, SHIELDS, MASKS, TOMES, INSTRUMENTS } from '../../data';
 import { useCharacterStore } from '../../store/useCharacterStore';
 import ClassCombatHelpers from '../combat/ClassCombatHelper';
-import type { Equipment } from '../../types';
+import type { CharacterSheet, Equipment } from '../../types';
 import { rollWeaponDamage, toCombatWeapon, type RollResult } from '../../engine/combat';
-
 
 interface GearManagerProps {
   onPublishRoll: (event: RollEvent) => void;
   onCombatResult: (label: string, result: RollResult) => void;
 }
 
-export default function GearManager({ onPublishRoll, onCombatResult }: GearManagerProps) {
-  const { sheet, importSheet } = useCharacterStore();
+export default function GearManager(props: GearManagerProps) {
+  const { sheet, hasCharacter } = useCharacterStore();
+
+  if (!hasCharacter) {
+    return (
+      <div className="p-4 bg-arc-card border border-arc-border rounded-lg text-xs text-slate-400">
+        Select or create a character before managing equipment.
+      </div>
+    );
+  }
+
+  // Reset local feedback and class-combat helper state on character changes.
+  return <ActiveGearManager key={sheet.id} sheet={sheet} {...props} />;
+}
+
+function ActiveGearManager({
+  sheet,
+  onPublishRoll,
+  onCombatResult,
+}: GearManagerProps & { sheet: CharacterSheet }) {
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const mainHand = sheet.equipped.mainHand;
   const offHand = sheet.equipped.offHand;
@@ -40,18 +58,39 @@ export default function GearManager({ onPublishRoll, onCombatResult }: GearManag
   const bulkLimit = sheet.baseAttributes.str;
   const isEncumbered = totalBulk > bulkLimit;
 
-  const updateEquippedSlot = (slotKey: keyof typeof sheet.equipped, item?: Equipment) => {
-    importSheet({
-      ...sheet,
-      equipped: {
-        ...sheet.equipped,
-        [slotKey]: item
+  const updateEquippedSlot = (slotKey: keyof CharacterSheet['equipped'], item?: Equipment) => {
+    try {
+      // Read the latest sheet so equipping an item cannot replace newer HP,
+      // notes, advancement, or other equipment captured by an older render.
+      const current = useCharacterStore.getState();
+
+      if (!current.hasCharacter || current.sheet.id !== sheet.id) {
+        throw new Error('Character changed. Select the character again before changing equipment.');
       }
-    });
+
+      const equipped = { ...current.sheet.equipped };
+      if (item) {
+        equipped[slotKey] = item;
+      } else {
+        delete equipped[slotKey];
+      }
+
+      // Update the selected roster entry; never create or import a character.
+      current.updateCharacter({ ...current.sheet, equipped });
+      setSaveError(null);
+    } catch (error: unknown) {
+      setSaveError(error instanceof Error ? error.message : 'Unable to save equipment.');
+    }
   };
 
   return (
     <div className="space-y-4 text-xs">
+      {saveError && (
+        <p role="alert" className="p-2.5 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-400">
+          {saveError}
+        </p>
+      )}
+
       {/* Bulk Tracker */}
       <div className="p-2.5 bg-arc-card rounded-lg border border-arc-border flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -74,6 +113,7 @@ export default function GearManager({ onPublishRoll, onCombatResult }: GearManag
             <Swords size={12} /> Main Hand Weapon
           </label>
           <select
+            aria-label="Main Hand Weapon"
             value={mainHand?.id || ''}
             onChange={(e) => {
               const item = WEAPONS.find((w) => w.id === e.target.value);
@@ -109,6 +149,7 @@ export default function GearManager({ onPublishRoll, onCombatResult }: GearManag
             <Shield size={12} /> Off-Hand / Shield
           </label>
           <select
+            aria-label="Off-Hand / Shield"
             value={offHand?.id || ''}
             onChange={(e) => {
               const item = SHIELDS.find((s) => s.id === e.target.value);
@@ -140,6 +181,7 @@ export default function GearManager({ onPublishRoll, onCombatResult }: GearManag
         <div className="p-2.5 bg-arc-card rounded border border-arc-border space-y-1">
           <label className="text-[10px] uppercase font-bold text-slate-400">Body Armor</label>
           <select
+            aria-label="Body Armor"
             value={armor?.id || ''}
             onChange={(e) => {
               const item = ARMORS.find((a) => a.id === e.target.value);
@@ -179,6 +221,7 @@ export default function GearManager({ onPublishRoll, onCombatResult }: GearManag
             <Eye size={12} className="text-purple-400" /> Disguise Mask (Mstovari)
           </label>
           <select
+            aria-label="Disguise Mask"
             value={mask?.id || ''}
             onChange={(e) => {
               const item = MASKS.find((m) => m.id === e.target.value);
@@ -211,6 +254,7 @@ export default function GearManager({ onPublishRoll, onCombatResult }: GearManag
             <Book size={12} className="text-cyan-400" /> Arcane Tome (Scholar)
           </label>
           <select
+            aria-label="Arcane Tome"
             value={tome?.id || ''}
             onChange={(e) => {
               const item = TOMES.find((t) => t.id === e.target.value);
@@ -243,6 +287,7 @@ export default function GearManager({ onPublishRoll, onCombatResult }: GearManag
             <Music size={12} className="text-amber-400" /> Instrument (Bard)
           </label>
           <select
+            aria-label="Instrument"
             value={instrument?.id || ''}
             onChange={(e) => {
               const item = INSTRUMENTS.find((inst) => inst.id === e.target.value);

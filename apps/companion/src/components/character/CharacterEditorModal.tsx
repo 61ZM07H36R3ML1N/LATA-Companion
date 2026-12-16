@@ -6,7 +6,7 @@ import { useCharacterStore } from '../../store/useCharacterStore';
 import CharacterPortrait from './CharacterPortrait';
 import { getModifier } from '../../engine/formulas';
 import { BASE_CLASSES, createCharacter, editCharacter } from '../../engine/characterLifecycle';
-import type { AttributeKey } from '../../types';
+import type { AttributeKey, CharacterSheet } from '../../types';
 
 type CharacterEditorMode = 'create' | 'edit';
 type AttributeScores = Record<AttributeKey, number>;
@@ -30,21 +30,43 @@ export default function CharacterEditorModal({
   mode = 'edit',
   required = false,
 }: CharacterEditorModalProps) {
+  const {
+    sheet,
+    createCharacter: addToRoster,
+    updateCharacter,
+  } = useCharacterStore();
+
   if (!isOpen) return null;
-  return <CharacterEditorForm key={mode} mode={mode} onClose={onClose} required={required} />;
+
+  return (
+    <CharacterEditorForm
+      key={mode === 'create' ? 'create' : `edit:${sheet.id}`}
+      mode={mode}
+      sheet={sheet}
+      onCreate={addToRoster}
+      onUpdate={updateCharacter}
+      onClose={onClose}
+      required={required}
+    />
+  );
 }
 
 function CharacterEditorForm({
   mode,
+  sheet,
+  onCreate,
+  onUpdate,
   onClose,
   required,
 }: {
   mode: CharacterEditorMode;
+  sheet: CharacterSheet;
+  onCreate: (sheet: CharacterSheet) => void;
+  onUpdate: (sheet: CharacterSheet) => void;
   onClose: () => void;
   required: boolean;
 }) {
   const isCreating = mode === 'create';
-  const { sheet, importSheet, hasCharacter } = useCharacterStore();
 
   const [name, setName] = useState(isCreating ? '' : sheet.name);
   const [raceId, setRaceId] = useState(() => {
@@ -147,12 +169,8 @@ function CharacterEditorForm({
           trainedSkills,
         });
 
-        const confirmed = !hasCharacter || window.confirm(
-          'Creating a new character will replace your currently active character. ' +
-          'Export your existing character first if you want to keep it.\n\nContinue?',
-        );
-        if (!confirmed) return;
-        importSheet(newSheet);
+        // Creation adds a separate roster entry and makes it active.
+        onCreate(newSheet);
       } else {
         const updatedSheet = editCharacter(sheet, {
           name: name.trim() || 'Hero',
@@ -163,7 +181,7 @@ function CharacterEditorForm({
           racialAttributeChoice: flexibleAttr,
           trainedSkills,
         });
-        importSheet(updatedSheet);
+        onUpdate(updatedSheet);
       }
       onClose();
     } catch (error) {
@@ -197,10 +215,10 @@ function CharacterEditorForm({
               <label className="block text-[10px] uppercase font-bold text-slate-400 mb-1">Zodiac Sign</label>
               <select value={zodiacSign} onChange={(event) => setZodiacSign(event.target.value as ZodiacSign)} className="w-full bg-arc-bg border border-arc-border rounded px-2 py-1.5 focus:border-arc-accent focus:outline-none">
                 {ZODIAC_LIST.map((sign) => (
-  <option key={sign} value={sign}>
-    {ZODIAC_SIGNS[sign].symbol} {sign} ({ZODIAC_SIGNS[sign].celestial} — {ZODIAC_SIGNS[sign].domain})
-  </option>
-))}
+                  <option key={sign} value={sign}>
+                    {ZODIAC_SIGNS[sign].symbol} {sign} ({ZODIAC_SIGNS[sign].celestial} — {ZODIAC_SIGNS[sign].domain})
+                  </option>
+                ))}
               </select>
             </div>
             <div>
@@ -331,3 +349,4 @@ function CharacterEditorForm({
     </div>
   );
 }
+
