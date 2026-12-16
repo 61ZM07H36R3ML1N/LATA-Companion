@@ -1,0 +1,137 @@
+import {
+  COMPANION_NAVIGATION,
+  type CompanionView,
+} from '../../app/navigation';
+
+interface CompanionNavigationProps {
+  activeView: CompanionView;
+  onNavigate: (view: CompanionView) => void;
+}
+
+export default function CompanionNavigation({
+  activeView,
+  onNavigate,
+}: CompanionNavigationProps) {
+  return (
+    <>
+      {/* Desktop sidebar */}
+      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col border-r border-arc-border bg-arc-card">
+
+        {/* Branding */}
+        <div className="border-b border-arc-border px-6 py-8">
+          <p className="text-center text-xs tracking-[0.4em] text-arc-gold">
+            ✦
+          </p>
+
+          <h1 className="mt-2 text-center font-serif text-2xl font-bold tracking-[0.15em] text-slate-100">
+            LAST ARC
+          </h1>
+
+          <p className="mt-1 text-center text-[10px] uppercase tracking-[0.25em] text-slate-400">
+            Tactics Analogue
+          </p>
+
+          <p className="mt-3 text-center text-[10px] uppercase tracking-[0.3em] text-arc-gold">
+            Companion
+          </p>
+        </div>
+
+        {/* Navigation */}
+        <nav
+          aria-label="Desktop navigation"
+          className="flex-1 space-y-2 overflow-y-auto p-4"
+        >
+          {COMPANION_NAVIGATION.map((item) => {
+            const Icon = item.icon;
+            const active = activeView === item.id;
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={() => onNavigate(item.id)}
+                className={`
+                  flex min-h-12 w-full items-center gap-3
+                  rounded-lg border px-4 py-3 text-left
+                  text-sm font-medium transition-colors
+                  focus-visible:outline-2
+                  focus-visible:outline-arc-accent
+                  ${
+                    active
+                      ? 'border-arc-gold/50 bg-arc-gold/10 text-arc-gold'
+                      : 'border-transparent text-slate-400 hover:bg-arc-cardHover hover:text-slate-100'
+                  }
+                `}
+              >
+                <Icon size={19} aria-hidden="true" />
+
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Development version */}
+        <div className="border-t border-arc-border p-5">
+          <p className="text-xs font-semibold text-arc-gold">
+            Project Rebirth
+          </p>
+
+          <p className="mt-1 text-[10px] text-slate-500">
+            LATA Companion 2.0
+          </p>
+        </div>
+      </aside>
+
+      {/* Mobile navigation */}
+      <nav
+        aria-label="Mobile navigation"
+        className="
+          fixed inset-x-0 bottom-0 z-50
+          border-t border-arc-border
+          bg-arc-bg/95 backdrop-blur-xl
+          pb-[env(safe-area-inset-bottom)]
+          lg:hidden
+        "
+      >
+        <div className="flex overflow-x-auto">
+          {COMPANION_NAVIGATION.map((item) => {
+            const Icon = item.icon;
+            const active = activeView === item.id;
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={active ? 'page' : undefined}
+                onClick={() => onNavigate(item.id)}
+                className={`
+                  flex min-h-16 min-w-18 flex-1
+                  flex-col items-center justify-center
+                  gap-1 px-2 py-2 text-[10px]
+                  font-medium transition-colors
+                  focus-visible:outline-2
+                  focus-visible:outline-arc-accent
+                  ${
+                    active
+                      ? 'text-arc-gold'
+                      : 'text-slate-400'
+                  }
+                `}
+              >
+                <Icon size={21} aria-hidden="true" />
+
+                <span className="whitespace-nowrap">
+                  {item.id === 'studio'
+                    ? 'Studio'
+                    : item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </>
+  );
+}
