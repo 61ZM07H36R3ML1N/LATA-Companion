@@ -28,7 +28,6 @@ import GearManager from './components/equipment/GearManager';
 import ResourceBar from './components/combat/ResourceBar';
 import BreakGaugeTracker from './components/combat/BreakGaugeTracker';
 import SkillTable from './components/skills/SkillTable';
-import TalentsTab from './components/talents/TalentsTab';
 import CharacterHistoryTab from './components/character/CharacterHistoryTab';
 import NotesTab from './components/notes/NotesTab';
 import type { AttributeKey } from './types/index';
@@ -36,6 +35,7 @@ import type { RollResult } from './engine/combat';
 import { resolveRoll, type RollEvent } from '@lata/dice';
 import CodexPage from './pages/CodexPage';
 import EquipagePage from './pages/EquipagePage';
+import StudioPage from './pages/StudioPage';
 import CompanionLayout from './layouts/CompanionLayout';
 import HomePage from './pages/HomePage';
 import CharactersPage from './pages/CharactersPage';
@@ -71,7 +71,7 @@ export default function App() {
 
   const showCharacterSheet =
     activeView === 'characters' && hasCharacter && openedSheetId === sheet.id;
-  const characterRequired = ['studio', 'adventure', 'equipage'].includes(activeView);
+  const characterRequired = ['adventure', 'equipage'].includes(activeView);
 
   const openCreateEditor = () => setEditorRequest({ mode: 'create' });
   const openEditEditor = (characterId: string) =>
@@ -100,6 +100,15 @@ export default function App() {
           onImportCharacter={() => setIsSyncOpen(true)}
           onOpenCharacter={openCharacterSheet}
           onEditCharacter={openEditEditor}
+        />
+      )}
+
+      {activeView === 'studio' && (
+        <StudioPage
+          onCreateCharacter={openCreateEditor}
+          onImportCharacter={() => setIsSyncOpen(true)}
+          onEditCharacter={openEditEditor}
+          onOpenRoster={() => navigateTo('characters')}
         />
       )}
 
@@ -404,17 +413,6 @@ function CharacterWorkspace({
 
           <CharacterHistoryTab />
           <NotesTab />
-        </div>
-      )}
-
-      {activeView === 'studio' && (
-        <div className="space-y-5">
-          <div className="flex flex-wrap gap-3">
-            <button type="button" className="rounded-lg border border-arc-gold px-4 py-3 text-arc-gold" onClick={onEditCharacter}>Edit character</button>
-            <CharacterAdvancementControl />
-          </div>
-          <TalentsTab />
-          <CharacterHistoryTab />
         </div>
       )}
 
