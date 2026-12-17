@@ -35,6 +35,7 @@ import type { AttributeKey } from './types/index';
 import type { RollResult } from './engine/combat';
 import { resolveRoll, type RollEvent } from '@lata/dice';
 import CodexPage from './pages/CodexPage';
+import EquipagePage from './pages/EquipagePage';
 import CompanionLayout from './layouts/CompanionLayout';
 import HomePage from './pages/HomePage';
 import CharactersPage from './pages/CharactersPage';
@@ -87,10 +88,10 @@ export default function App() {
     <CompanionLayout activeView={activeView} onNavigate={navigateTo}>
       {activeView === 'home' && (
         <HomePage
-  character={hasCharacter ? sheet : null}
-  onNavigate={navigateTo}
-  onOpenCharacter={openCharacterSheet}
-/>
+          character={hasCharacter ? sheet : null}
+          onNavigate={navigateTo}
+          onOpenCharacter={openCharacterSheet}
+        />
       )}
 
       {activeView === 'characters' && !showCharacterSheet && (
@@ -135,12 +136,7 @@ export default function App() {
         />
       )}
 
-      {activeView === 'codex' && <CodexPage />} 
-        <section className="rounded-xl border border-arc-border bg-arc-card p-6 space-y-2">
-          <h2 className="text-xl font-semibold">Val’Daera Codex</h2>
-          <p className="text-slate-300">The searchable rules reference is in development.</p>
-        </section>
-      
+      {activeView === 'codex' && <CodexPage />}
 
       {activeView === 'settings' && (
         <section className="rounded-xl border border-arc-border bg-arc-card p-6 space-y-4">
@@ -428,13 +424,17 @@ function CharacterWorkspace({
           {resourceTrackers}
           <DiceRoller onRoll={handleRoll} history={diceLog} />
           <SkillTable onRoll={handleRoll} />
-          <GearManager onPublishRoll={publishRoll} onCombatResult={handleCombatResult} />
+          <GearManager
+            combatOnly
+            onPublishRoll={publishRoll}
+            onCombatResult={handleCombatResult}
+          />
         </div>
       )}
 
       {activeView === 'equipage' && (
         <div className="space-y-5">
-          <GearManager onPublishRoll={publishRoll} onCombatResult={handleCombatResult} />
+          <EquipagePage />
           <DiceRoller onRoll={handleRoll} history={diceLog} />
         </div>
       )}
