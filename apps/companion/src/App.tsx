@@ -24,10 +24,8 @@ import CharacterAdvancementControl from './components/character/CharacterAdvance
 import JsonSyncModal from './components/character/JsonSyncModal';
 import VersionModal from './components/shared/VersionModal';
 import DiceRoller from './components/combat/DiceRoller';
-import GearManager from './components/equipment/GearManager';
 import ResourceBar from './components/combat/ResourceBar';
 import BreakGaugeTracker from './components/combat/BreakGaugeTracker';
-import SkillTable from './components/skills/SkillTable';
 import CharacterHistoryTab from './components/character/CharacterHistoryTab';
 import NotesTab from './components/notes/NotesTab';
 import type { AttributeKey } from './types/index';
@@ -36,12 +34,13 @@ import { resolveRoll, type RollEvent } from '@lata/dice';
 import CodexPage from './pages/CodexPage';
 import EquipagePage from './pages/EquipagePage';
 import StudioPage from './pages/StudioPage';
+import AdventurePage from './pages/AdventurePage';
+import { CLASSES } from '@lata/game-data';
+import { appendSessionRoll, getClassInitiativeDie, isInitiativeRoll } from './engine/adventureSession';
 import CompanionLayout from './layouts/CompanionLayout';
 import HomePage from './pages/HomePage';
 import CharactersPage from './pages/CharactersPage';
 import type { CompanionView } from './app/navigation';
-
-const MAX_DICE_LOG_ENTRIES = 10;
 
 type EditorRequest =
   | { mode: 'create' }
@@ -142,6 +141,7 @@ export default function App() {
           onBackToCharacters={() => setOpenedSheetId(null)}
           onEditCharacter={() => openEditEditor(sheet.id)}
           onSyncCharacter={() => setIsSyncOpen(true)}
+          onNavigate={navigateTo}
         />
       )}
 
@@ -175,6 +175,7 @@ interface CharacterWorkspaceProps {
   onBackToCharacters: () => void;
   onEditCharacter: () => void;
   onSyncCharacter: () => void;
+  onNavigate: (view: CompanionView) => void;
 }
 
 function CharacterWorkspace({
@@ -183,6 +184,7 @@ function CharacterWorkspace({
   onBackToCharacters,
   onEditCharacter,
   onSyncCharacter,
+  onNavigate,
 }: CharacterWorkspaceProps) {
   const {
     sheet,
@@ -195,9 +197,10 @@ function CharacterWorkspace({
 
   // Transient dice history belongs to this active character's session only.
   const [diceLog, setDiceLog] = useState<RollEvent[]>([]);
+  const [lastInitiativeRoll, setLastInitiativeRoll] = useState<RollEvent | null>(null);
   const totalLevel = useMemo(() => getTotalLevel(sheet), [sheet]);
   const defenses = useMemo(() => calculateDefensesWithBreak(sheet), [sheet]);
-  const primaryClass = sheet.classes[0]?.name || 'Warrior';
+  const classInitiativeDie = getClassInitiativeDie(sheet.classes, CLASSES.flat());
   const vitMod = useMemo(() => getModifier(sheet.baseAttributes.vit), [sheet.baseAttributes.vit]);
   const mndMod = useMemo(() => getModifier(sheet.baseAttributes.mnd), [sheet.baseAttributes.mnd]);
   const { maxHp, maxMp } = useMemo(() => {
@@ -220,7 +223,8 @@ function CharacterWorkspace({
     return { maxHp: Math.max(1, hp), maxMp: Math.max(0, mp) };
   }, [sheet.classes, vitMod, mndMod]);
   const publishRoll = useCallback((event: RollEvent) => {
-    setDiceLog((previous) => [event, ...previous.slice(0, MAX_DICE_LOG_ENTRIES - 1)]);
+    setDiceLog((previous) => appendSessionRoll(previous, event));
+    if (isInitiativeRoll(event)) setLastInitiativeRoll(event);
   }, []);
 
   const handleRoll = useCallback((sides: number, label: string, explodes = false): RollEvent => {
@@ -245,26 +249,6 @@ function CharacterWorkspace({
       breakdown: result.breakdown,
     });
   }, [publishRoll]);
-  const getInitDie = (className: string) => {
-    switch (className) {
-      case 'Rogue':
-      case 'Mstovari':
-        return 'd4';
-      case 'Bard':
-      case 'Magnate':
-        return 'd6';
-      case 'Ranger':
-      case 'Aeronaut':
-      case 'Scholar':
-        return 'd8';
-      case 'Warrior':
-      case 'Astrologian':
-      case 'Condottiere':
-        return 'd10';
-      default:
-        return 'd12';
-    }
-  };
   const attributeIcons = {
     str: Sword,
     agi: Wind,
@@ -318,8 +302,8 @@ function CharacterWorkspace({
       <div className="mt-3 grid grid-cols-2 gap-2 sm:max-w-lg lg:max-w-xl">
         <div className="flex min-w-0 items-center justify-center gap-3 rounded-lg border border-arc-border bg-arc-bg px-3 py-2">
           <Dice5 size={20} className="shrink-0 text-cyan-300" aria-hidden="true" />
-          <div><div className="text-xs font-semibold uppercase tracking-wide text-slate-200">Init Die</div>
-            <div className="text-lg font-bold tabular-nums text-emerald-300">{getInitDie(primaryClass)}</div>
+          <div><div className="text-xs font-semibold uppercase tracking-wide text-slate-200">Class init die</div>
+            <div className="text-lg font-bold tabular-nums text-emerald-300">{classInitiativeDie === null ? '—' : 'd' + classInitiativeDie}</div>
           </div>
         </div>
         <div className="flex min-w-0 flex-col items-center justify-center rounded-lg border border-arc-border bg-arc-bg px-2 py-2">
@@ -417,17 +401,19 @@ function CharacterWorkspace({
       )}
 
       {activeView === 'adventure' && (
-        <div className="space-y-5">
-          {characterHeader}
-          {resourceTrackers}
-          <DiceRoller onRoll={handleRoll} history={diceLog} />
-          <SkillTable onRoll={handleRoll} />
-          <GearManager
-            combatOnly
-            onPublishRoll={publishRoll}
-            onCombatResult={handleCombatResult}
-          />
-        </div>
+        <AdventurePage
+          maxHp={maxHp}
+          maxMp={maxMp}
+          history={diceLog}
+          lastInitiativeRoll={lastInitiativeRoll}
+          onRoll={handleRoll}
+          onPublishRoll={publishRoll}
+          onCombatResult={handleCombatResult}
+          onClearHistory={() => { setDiceLog([]); setLastInitiativeRoll(null); }}
+          onOpenStudio={() => onNavigate('studio')}
+          onOpenEquipage={() => onNavigate('equipage')}
+          onSyncCharacter={onSyncCharacter}
+        />
       )}
 
       {activeView === 'equipage' && (
