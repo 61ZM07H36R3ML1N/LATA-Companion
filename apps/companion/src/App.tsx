@@ -34,7 +34,7 @@ import NotesTab from './components/notes/NotesTab';
 import type { AttributeKey } from './types/index';
 import type { RollResult } from './engine/combat';
 import { resolveRoll, type RollEvent } from '@lata/dice';
-
+import CodexPage from './pages/CodexPage';
 import CompanionLayout from './layouts/CompanionLayout';
 import HomePage from './pages/HomePage';
 import CharactersPage from './pages/CharactersPage';
@@ -135,12 +135,12 @@ export default function App() {
         />
       )}
 
-      {activeView === 'codex' && (
+      {activeView === 'codex' && <CodexPage />} 
         <section className="rounded-xl border border-arc-border bg-arc-card p-6 space-y-2">
           <h2 className="text-xl font-semibold">Val’Daera Codex</h2>
           <p className="text-slate-300">The searchable rules reference is in development.</p>
         </section>
-      )}
+      
 
       {activeView === 'settings' && (
         <section className="rounded-xl border border-arc-border bg-arc-card p-6 space-y-4">
