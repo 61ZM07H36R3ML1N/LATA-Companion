@@ -1,7 +1,12 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { CharacterSheet } from '../types';
+import { assertCharacterSheet } from '../engine/characterSaveValidation';
+import {
+  CHARACTER_STORAGE_KEY, CHARACTER_STORAGE_VERSION, beginStorageHydration, finishStorageHydration,
+  createCharacterStorage, getStorageHealth,
+} from './storageHealth';
 import {
   CHARACTER_ROSTER_SCHEMA_VERSION,
   createEmptyRoster,
@@ -42,7 +47,6 @@ import {
 // ============================================================
 
 const DEFAULT_CLASS_ID = 'warrior';
-const STORAGE_KEY = 'last-arc-character-storage';
 
 const MAX_CHARACTER_LEVEL = 20;
 const MAX_HERO_POINTS = 4;
@@ -481,35 +485,38 @@ function restoreSnapshots(
   undo: CharacterSheet | null | undefined,
   after: CharacterSheet | null | undefined,
 ): Pick<CharacterRecord, 'advancementUndo' | 'advancementAfter'> {
-  if (
-    undo && after && undo.id === raw.id && after.id === raw.id &&
-    getCharacterLevel(undo) === getCharacterLevel(raw) - 1 &&
-    JSON.stringify(raw) === JSON.stringify(after)
-  ) {
-    return { advancementUndo: normalizeCharacter(undo), advancementAfter: normalized };
+  try {
+    if (undo && after) {
+      assertCharacterSheet(undo);
+      assertCharacterSheet(after);
+      if (undo.id === raw.id && after.id === raw.id &&
+          getCharacterLevel(undo) === getCharacterLevel(raw) - 1 &&
+          JSON.stringify(raw) === JSON.stringify(after)) {
+        return { advancementUndo: normalizeCharacter(undo), advancementAfter: normalized };
+      }
+    }
+  } catch {
+    // Invalid optional undo state must not prevent restoring a valid sheet.
   }
   return { advancementUndo: null, advancementAfter: null };
-}
-
-function isLegacyFixture(sheet: CharacterSheet): boolean {
-  // Preserve the original application's heuristic for pre-hasCharacter saves.
-  return sheet.id === 'char-1' && sheet.name === 'Kress' &&
-    sheet.classes.length === 1 && sheet.classes[0]?.name === 'Warrior' &&
-    sheet.classes[0]?.level === 1 && sheet.race === 'Human' &&
-    sheet.technicks.includes('Power Attack') && sheet.talents.includes('Provoke') &&
-    sheet.notes === 'Campaign notes, quest logs, and NPC interactions...';
 }
 
 function restoreRoster(persisted: PersistedCharacterState): CharacterRoster {
   if (persisted.roster !== undefined) {
     const saved = persisted.roster;
     if (!saved || saved.schemaVersion !== CHARACTER_ROSTER_SCHEMA_VERSION ||
-        !saved.characters || typeof saved.characters !== 'object' || Array.isArray(saved.characters)) {
+        !saved.characters || typeof saved.characters !== 'object' || Array.isArray(saved.characters) ||
+        (saved.activeCharacterId !== null && typeof saved.activeCharacterId !== 'string')) {
       throw new Error('Unsupported or invalid saved roster. Restore a backup before continuing.');
     }
     const characters = Object.fromEntries(Object.entries(saved.characters).map(([id, record]) => {
       if (!record || record.id !== id || record.sheet?.id !== id) {
         throw new Error(`Invalid saved character record: ${id}`);
+      }
+      assertCharacterSheet(record.sheet);
+      if (typeof record.createdAt !== 'string' || typeof record.updatedAt !== 'string' ||
+          (record.lastPlayedAt !== null && typeof record.lastPlayedAt !== 'string')) {
+        throw new Error('Invalid saved character timestamps: ' + id);
       }
       const sheet = normalizeCharacter(record.sheet);
       return [id, {
@@ -528,11 +535,11 @@ function restoreRoster(persisted: PersistedCharacterState): CharacterRoster {
 
   // Upgrade a single-character save written by 0.x without changing its ID.
   const sheet = persisted.sheet;
-  if (!sheet) return createEmptyRoster();
-  const hasCharacter = typeof persisted.hasCharacter === 'boolean'
-    ? persisted.hasCharacter
-    : !isLegacyFixture(sheet);
-  if (!hasCharacter) return createEmptyRoster();
+  // Only an explicit false flag proves a legacy fixture was not playable.
+  // Ambiguous pre-flag saves are preserved, even if they resemble Kress.
+  if (persisted.hasCharacter === false) return createEmptyRoster();
+  if (!sheet) throw new Error('No recognizable character or roster was found in the saved data.');
+  assertCharacterSheet(sheet);
 
   const normalized = normalizeCharacter(sheet);
   const timestamp = new Date().toISOString();
@@ -554,8 +561,15 @@ export const useCharacterStore = create<CharacterStore>()(
   persist(
     (setState, get) => {
       const set = (update: StoreUpdate): void => {
-        if (hydrationError !== null) {
+        const health = getStorageHealth();
+        if (hydrationError !== null || health.kind === 'read-error') {
           throw new Error('Saved character data could not be loaded. Back up and recover it before making changes.');
+        }
+        if (health.kind === 'write-error') {
+          throw new Error('Character storage could not be written. Download a recovery file before continuing.');
+        }
+        if (health.kind === 'loading') {
+          throw new Error('Saved character data is still loading.');
         }
         setState((state) => {
           const patch = typeof update === 'function' ? update(state) : update;
@@ -954,13 +968,15 @@ export const useCharacterStore = create<CharacterStore>()(
     // Persistence Configuration
     // --------------------------------------------------------
     {
-      name: STORAGE_KEY,
+      name: CHARACTER_STORAGE_KEY,
+      version: CHARACTER_STORAGE_VERSION,
+      storage: createJSONStorage<PersistedCharacterState>(() => createCharacterStorage()),
       // Store just the authoritative roster and global preference. The active
       // projection is reconstructed, avoiding duplicate saved sheets.
       partialize: (state) => ({ roster: state.roster, atlasEnabled: state.atlasEnabled }),
       merge: (persistedState, currentState) => {
-        if (persistedState === undefined || persistedState === null) return currentState;
-        if (typeof persistedState !== 'object' || Array.isArray(persistedState)) {
+        if (persistedState === undefined) return currentState;
+        if (persistedState === null || typeof persistedState !== 'object' || Array.isArray(persistedState)) {
           throw new Error('Invalid saved character state.');
         }
         const persisted = persistedState as PersistedCharacterState;
@@ -970,9 +986,13 @@ export const useCharacterStore = create<CharacterStore>()(
           atlasEnabled: persisted.atlasEnabled === true,
         };
       },
-      onRehydrateStorage: () => (_state, error) => {
-        hydrationError = error ?? null;
-        if (error) console.error('LATA character hydration failed; writes are blocked.', error);
+      onRehydrateStorage: () => {
+        beginStorageHydration();
+        return (_state, error) => {
+          hydrationError = error ?? null;
+          finishStorageHydration(error);
+          if (error) console.error('LATA character hydration failed; writes are blocked.', error);
+        };
       },
     },
   ),

@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useSyncExternalStore } from 'react';
 import { 
   Dice5, 
   RefreshCw, 
@@ -23,6 +23,8 @@ import CharacterPortrait from './components/character/CharacterPortrait';
 import CharacterAdvancementControl from './components/character/CharacterAdvancementControl';
 import JsonSyncModal from './components/character/JsonSyncModal';
 import VersionModal from './components/shared/VersionModal';
+import StorageRecoveryPage, { RosterBackupPanel } from './components/shared/StorageRecoveryPage';
+import { getStorageHealth, subscribeStorageHealth } from './store/storageHealth';
 import DiceRoller from './components/combat/DiceRoller';
 import ResourceBar from './components/combat/ResourceBar';
 import BreakGaugeTracker from './components/combat/BreakGaugeTracker';
@@ -48,6 +50,7 @@ type EditorRequest =
 
 export default function App() {
   const { sheet, hasCharacter } = useCharacterStore();
+  const storageHealth = useSyncExternalStore(subscribeStorageHealth, getStorageHealth, getStorageHealth);
   const [activeView, setActiveView] = useState<CompanionView>('home');
   const [openedSheetId, setOpenedSheetId] = useState<string | null>(null);
   const [editorRequest, setEditorRequest] = useState<EditorRequest | null>(null);
@@ -82,6 +85,10 @@ export default function App() {
     editorRequest?.mode === 'create' ||
     (editorRequest?.mode === 'edit' &&
       hasCharacter && editorRequest.characterId === sheet.id);
+
+  if (storageHealth.kind !== 'ready') {
+    return <StorageRecoveryPage health={storageHealth} />;
+  }
 
   return (
     <CompanionLayout activeView={activeView} onNavigate={navigateTo}>
@@ -154,6 +161,7 @@ export default function App() {
             <button type="button" className="rounded-lg border border-arc-border px-4 py-3" onClick={() => setIsVersionOpen(true)}>Version &amp; release notes</button>
             <button type="button" className="rounded-lg border border-arc-border px-4 py-3" onClick={() => setIsSyncOpen(true)}>Character import / export</button>
           </div>
+          <RosterBackupPanel />
         </section>
       )}
 
