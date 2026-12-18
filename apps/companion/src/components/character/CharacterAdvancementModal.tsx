@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useCharacterStore } from '../../store/useCharacterStore';
 import { CLASSES } from '../../data';
 import type { CharacterSheet } from '../../types';
 import { advanceCharacter, type AdvancementResult, type AdvancementChoices } from '../../engine/characterProgression';
@@ -20,7 +21,8 @@ export function CharacterAdvancementModal({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const classes = useMemo(() => CLASSES.flat(), []);
+  const atlasEnabled = useCharacterStore((state) => state.atlasEnabled);
+  const classes = useMemo(() => CLASSES.flat().filter(entry => atlasEnabled || entry.type !== 'advanced' || sheet.classes.some(c => c.name === entry.name)), [atlasEnabled, sheet.classes]);
   const totalLevel = sheet.classes.reduce((sum, entry) => sum + entry.level, 0);
   const selected = classes.find((entry) => entry.id === classId);
   const isNewAdvanced = selected?.type === 'advanced' &&
@@ -119,7 +121,7 @@ export function CharacterAdvancementModal({
             <p>{preview.result.className} level: {preview.result.classLevel}</p>
             <p>HP gained: +{preview.result.hpGained}</p>
             <p>MP gained: +{preview.result.mpGained}</p>
-            <p className="mt-2 text-xs text-slate-400">Skill, talent, and Technick selections are not awarded automatically.</p>
+            <p className="mt-2 text-xs text-slate-400">After advancing, open Abilities to spend the new Talent and Technick slots.</p>
           </div>
         )}
         {saveError && <p role="alert" className="mt-3 text-sm text-red-300">{saveError}</p>}

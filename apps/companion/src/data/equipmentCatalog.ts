@@ -16,7 +16,7 @@ export const EQUIPMENT_CATALOG: readonly EquipmentListing[] = [
   ...ARMORS.map((item): EquipmentListing => ({
     key: 'armor:' + item.id, kind: 'armor',
     cost: item.cost, availability: item.availability,
-    summary: item.type + ' · DR ' + item.dr + ' · Reflex bonus ' + item.reflexBonus,
+    summary: item.type + ' · DR ' + item.dr + ' · Reflex bonus ' + item.reflexBonus + ' · Max AGI ' + item.maxAgiBonus + ' · Check penalty ' + item.checkPenalty,
     item: {
       id: item.id, name: item.name, slot: 'armor', bulk: item.bulk,
       reflexBonus: item.reflexBonus, dr: item.dr, maxAgiBonus: item.maxAgiBonus,

@@ -103,17 +103,15 @@ function SourcebookSettings() {
       <p className="text-xs text-slate-400">These settings apply to the entire companion roster. Disabling Atlas restricts new Atlas ability choices without deleting existing acquisitions.</p>
       {SOURCEBOOKS.map((book) => (
         <div key={book.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-arc-border bg-arc-bg p-3">
-          <div>
-            <p className="text-sm font-semibold text-slate-100">{book.name}</p>
-            <p className="text-xs text-slate-400">{book.version}</p>
-          </div>
-          {book.id === SOURCEBOOK_IDS.ATLAS_DTR ? (
-            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-200">
-              <input type="checkbox" checked={atlasEnabled} aria-label={'Enable ' + book.name}
-                onChange={(event) => changeAtlas(event.target.checked)} className="h-4 w-4 accent-amber-400" />
-              {atlasEnabled ? 'Enabled' : 'Disabled'}
-            </label>
-          ) : <span className="text-xs font-semibold text-emerald-300">{enabled.has(book.id) ? 'Enabled' : 'Disabled'}</span>}
+          <label className="flex min-h-11 items-center gap-3">
+            {book.id === SOURCEBOOK_IDS.ATLAS_DTR && <input type="checkbox" checked={atlasEnabled}
+              aria-label={'Enable ' + book.name} onChange={(event) => changeAtlas(event.target.checked)}
+              className="h-4 w-4 accent-amber-400" />}
+            <span>
+              <span className="block text-sm font-semibold text-slate-100">{book.name}</span>
+              <span className="block text-xs text-slate-400">{book.version} · {enabled.has(book.id) ? 'Enabled' : 'Disabled'}</span>
+            </span>
+          </label>
         </div>
       ))}
       {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}

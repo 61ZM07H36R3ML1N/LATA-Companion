@@ -18,6 +18,7 @@ export default function TalentTreeBrowser(props: Props) {
     trainedSkillsAtLevel: props.trainedSkillsAtLevel, knownAbilitiesAtLevel: props.knownAbilitiesAtLevel,
   }), [props.slot, props.acquired, props.enabledSourcebooks, props.attributesAtLevel, props.trainedSkillsAtLevel, props.knownAbilitiesAtLevel]);
   const trees = [...new Set(choices.map(c => c.rule.talentTreeId).filter((v): v is string => Boolean(v)))];
+  if (!choices.length) return <p className="text-slate-400">No verified talent entries for this class and enabled sourcebooks yet.</p>;
   return <div className="space-y-3">
     <label className="block text-xs text-slate-300">Talent tree
       <select className="mt-1 w-full rounded border border-arc-border bg-arc-bg p-2" value={tree} onChange={e => setTree(e.target.value)}>

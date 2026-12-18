@@ -26,7 +26,7 @@ interface AdventurePageProps {
   maxMp: number;
   history: RollEvent[];
   lastInitiativeRoll: RollEvent | null;
-  onRoll: (sides: number, label: string, explodes?: boolean) => RollEvent;
+  onRoll: (sides: number, label: string, explodes?: boolean, count?: number, modifier?: number) => RollEvent;
   onPublishRoll: (event: RollEvent) => void;
   onCombatResult: (label: string, result: RollResult) => void;
   onClearHistory: () => void;
@@ -75,6 +75,7 @@ function InitiativePanel({ sheet, lastRoll, override, onOverride, onRoll }: {
     try {
       const current = useCharacterStore.getState();
       if (!current.hasCharacter || current.sheet.id !== sheet.id) throw new Error('Character changed.');
+      if (!calculateDefensesWithBreak(current.sheet).canAct) throw new Error('Character is Broken and cannot act.');
       onRoll(selected, initiativeRollLabel(selected), false);
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : 'Unable to roll initiative.');
@@ -99,7 +100,7 @@ function InitiativePanel({ sheet, lastRoll, override, onOverride, onRoll }: {
             {INITIATIVE_DICE.map((die) => <option key={die} value={die}>d{die}</option>)}
           </select>
         </label>
-        <button type="button" disabled={selected === null} className={primary} onClick={roll}>
+        <button type="button" disabled={selected === null || !calculateDefensesWithBreak(sheet).canAct} className={primary} onClick={roll}>
           <Dice5 size={17} aria-hidden="true" /> Roll initiative{selected === null ? '' : ' (d' + selected + ')'}
         </button>
       </div>
@@ -148,6 +149,9 @@ function ActiveAdventure({
   onClearHistory, onOpenStudio, onOpenEquipage, onSyncCharacter,
 }: AdventurePageProps & { sheet: CharacterSheet }) {
   const [view, setView] = useState<AdventureView>('combat');
+  const [split, setSplit] = useState(false);
+  const [diceOpen, setDiceOpen] = useState(true);
+  const canAct = calculateDefensesWithBreak(sheet).canAct;
   const [initiativeOverride, setInitiativeOverride] = useState<InitiativeDie | null>(null);
   const [error, setError] = useState<string | null>(null);
   const maxHero = getMaxHeroPoints(getCharacterLevel(sheet));
@@ -218,23 +222,24 @@ function ActiveAdventure({
         ))}
       </nav>
 
-      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(300px,380px)] xl:items-start">
-        <div className="min-w-0 space-y-4">
-          {view === 'combat' && (
-            <>
+      <label className="hidden 2xl:flex items-center gap-2 text-sm text-slate-300"><input type="checkbox" checked={split} onChange={(event) => setSplit(event.target.checked)} /> Two-page mode (Combat + Skills)</label>
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(280px,340px)] xl:items-start">
+        <div className={split && view !== "notes" ? "grid min-w-0 gap-4 2xl:grid-cols-2 2xl:items-start" : "min-w-0 space-y-4"}>
+          {(view === 'combat' || (split && view === 'skills')) && (
+            <div className="min-w-0 space-y-4">
               <InitiativePanel sheet={sheet} lastRoll={lastInitiativeRoll} override={initiativeOverride} onOverride={setInitiativeOverride} onRoll={onRoll} />
               <DefenseSummary sheet={sheet} />
               <GearManager combatOnly onPublishRoll={onPublishRoll} onCombatResult={onCombatResult} />
-            </>
+            </div>
           )}
-          {view === 'skills' && <SkillTable onRoll={onRoll} />}
+          {(view === 'skills' || (split && view === 'combat')) && <fieldset disabled={!canAct} className="min-w-0 disabled:opacity-60"><SkillTable onRoll={onRoll} /></fieldset>}
           {view === 'notes' && <NotesTab />}
         </div>
 
         {/* Keep the single dice panel available while switching sections. */}
-        <section className="min-w-0 space-y-3 rounded-xl border border-arc-border bg-arc-card p-3" aria-label="Session dice">
+        <section className="sticky bottom-16 z-20 min-w-0 space-y-3 rounded-xl border border-arc-border bg-arc-card p-3 max-h-[60dvh] overflow-y-auto xl:top-20 xl:bottom-auto xl:max-h-[calc(100dvh-6rem)]" aria-label="Session dice">
           <header className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-serif text-lg font-semibold text-slate-100">Session dice</h2>
+            <button type="button" aria-expanded={diceOpen} onClick={() => setDiceOpen(!diceOpen)} className="font-serif text-lg font-semibold text-slate-100">Session dice {diceOpen ? "▾" : "▴"}</button>
             <button type="button" aria-label="Clear dice history" disabled={history.length === 0}
               onClick={() => {
                 if (window.confirm('Clear the recent dice history for this session?')) onClearHistory();
@@ -243,7 +248,7 @@ function ActiveAdventure({
               <Trash2 size={15} aria-hidden="true" /> Clear history
             </button>
           </header>
-          <DiceRoller onRoll={onRoll} history={history} />
+          {diceOpen && <DiceRoller onRoll={onRoll} history={history} />}
           <p className="text-xs text-slate-400">Recent rolls are session-only. Character changes and notes are saved separately.</p>
         </section>
       </div>

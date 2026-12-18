@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { MoreHorizontal } from 'lucide-react';
 import {
   COMPANION_NAVIGATION,
   type CompanionView,
@@ -12,6 +14,9 @@ export default function CompanionNavigation({
   activeView,
   onNavigate,
 }: CompanionNavigationProps) {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const primaryItems = COMPANION_NAVIGATION.filter((item) => ['home', 'characters', 'adventure'].includes(item.id));
+  const moreItems = COMPANION_NAVIGATION.filter((item) => !primaryItems.some((primary) => primary.id === item.id));
   return (
     <>
       {/* Desktop sidebar */}
@@ -95,7 +100,20 @@ export default function CompanionNavigation({
           lg:hidden
         "
       >
-        <div className="flex overflow-x-auto">
+        {moreOpen && <div className="absolute bottom-full right-2 mb-2 w-52 rounded-xl border border-arc-border bg-arc-card p-2 shadow-xl" aria-label="More navigation">
+          {moreItems.map((item) => <button key={item.id} type="button" aria-current={activeView === item.id ? 'page' : undefined}
+            onClick={() => { onNavigate(item.id); setMoreOpen(false); }}
+            className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-arc-cardHover"><item.icon size={18} aria-hidden="true" />{item.label}</button>)}
+        </div>}
+        <div className="grid grid-cols-4 min-[520px]:hidden">
+          {primaryItems.map((item) => <button key={item.id} type="button"
+            aria-current={activeView === item.id ? 'page' : undefined} onClick={() => { setMoreOpen(false); onNavigate(item.id); }}
+            className={'flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 text-[10px] ' + (activeView === item.id ? 'text-arc-gold' : 'text-slate-400')}>
+            <item.icon size={21} aria-hidden="true" />{item.label}</button>)}
+          <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}
+            className={'flex min-h-16 flex-col items-center justify-center gap-1 text-[10px] ' + (moreItems.some(item => item.id === activeView) ? 'text-arc-gold' : 'text-slate-400')}><MoreHorizontal size={21} aria-hidden="true" />More</button>
+        </div>
+        <div className="hidden min-[520px]:flex">
           {COMPANION_NAVIGATION.map((item) => {
             const Icon = item.icon;
             const active = activeView === item.id;
@@ -107,7 +125,7 @@ export default function CompanionNavigation({
                 aria-current={active ? 'page' : undefined}
                 onClick={() => onNavigate(item.id)}
                 className={`
-                  flex min-h-16 min-w-18 flex-1
+                  flex min-h-16 min-w-0 flex-1
                   flex-col items-center justify-center
                   gap-1 px-2 py-2 text-[10px]
                   font-medium transition-colors

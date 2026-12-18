@@ -1,5 +1,6 @@
 import type { CharacterSheet, Equipment, EquipmentSlot, DamageType } from '../types';
 import type { ZodiacSign } from '../data/zodiac';
+import { getCharacterResources } from './characterResources';
 import { calculateDefenses, getTotalLevel } from './formulas';
 
 export interface FoundryActorJSON {
@@ -39,6 +40,7 @@ export interface FoundryActorJSON {
 export function exportToFoundryActor(sheet: CharacterSheet): FoundryActorJSON {
   const defenses = calculateDefenses(sheet);
   const totalLevel = getTotalLevel(sheet);
+  const { maxHp, maxMp } = getCharacterResources(sheet);
 
   return {
     name: sheet.name,
@@ -52,8 +54,8 @@ export function exportToFoundryActor(sheet: CharacterSheet): FoundryActorJSON {
         mnd: { value: sheet.baseAttributes.mnd },
         chr: { value: sheet.baseAttributes.chr }
       },
-      health: { value: sheet.currentHp, max: sheet.currentHp },
-      mana: { value: sheet.currentMp, max: sheet.currentMp },
+      health: { value: sheet.currentHp, max: maxHp },
+      mana: { value: sheet.currentMp, max: maxMp },
       defenses: {
         reflex: defenses.reflex,
         fortitude: defenses.fortitude,

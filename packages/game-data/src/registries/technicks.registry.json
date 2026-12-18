@@ -22,7 +22,7 @@
     "name": "Rapid Strike",
     "kind": "technick",
     "sourcebookId": "core-v04",
-    "prerequisiteText": "Agility 13",
+    "prerequisiteText": "None",
     "description": "Take -2 penalty to melee attack roll to deal +1 die of damage.",
     "repeatable": false
   },
@@ -85,7 +85,7 @@
     "name": "Dual Wield III",
     "kind": "technick",
     "sourcebookId": "core-v04",
-    "prerequisiteText": "Agility 19, Level 11, Dual Wield II",
+    "prerequisiteText": "Agility 19, Level 11, Dual Wield I, Dual Wield II",
     "description": "Take no penalty when attacking with 2 weapons.",
     "repeatable": false
   },
@@ -103,7 +103,7 @@
     "name": "Rapid Shot",
     "kind": "technick",
     "sourcebookId": "core-v04",
-    "prerequisiteText": "Strength 13 or Agility 13",
+    "prerequisiteText": "None",
     "description": "Take -2 on ranged attacks to deal +1 die of damage (uses 2 ammo).",
     "repeatable": false
   },
@@ -339,6 +339,159 @@
     "sourcebookId": "atlas-dtr-v03",
     "prerequisiteText": "None",
     "description": "Reroll the lowest damage die on melee attacks that roll 2 or more dice.",
+    "repeatable": false
+  },
+  {
+    "id": "technick:armour-proficiency-light",
+    "name": "Armour Proficiency (light)",
+    "kind": "technick",
+    "sourcebookId": "core-v04",
+    "prerequisiteText": "None",
+    "description": "Ignore skill check penalties from light armour.",
+    "repeatable": false
+  },
+  {
+    "id": "technick:armour-proficiency-heavy",
+    "name": "Armour Proficiency (heavy)",
+    "kind": "technick",
+    "sourcebookId": "core-v04",
+    "prerequisiteText": "Armour Proficiency (light)",
+    "description": "Ignore skill check penalties from heavy armour.",
+    "repeatable": false
+  },
+  {
+    "id": "technick:armour-proficiency-mystic",
+    "name": "Armour Proficiency (mystic)",
+    "kind": "technick",
+    "sourcebookId": "core-v04",
+    "prerequisiteText": "None",
+    "description": "Ignore skill check penalties from mystic armour.",
+    "repeatable": false
+  },
+  {
+    "id": "technick:shield-proficiency",
+    "name": "Shield Proficiency",
+    "kind": "technick",
+    "sourcebookId": "core-v04",
+    "prerequisiteText": "None",
+    "description": "Use shields proficiently.",
+    "repeatable": false
+  },
+  {
+    "id": "technick:weapon-finesse",
+    "name": "Weapon Finesse",
+    "kind": "technick",
+    "sourcebookId": "core-v04",
+    "prerequisiteText": "None",
+    "description": "Choose Agility instead of Strength for eligible light, thrown, natural or unarmed damage.",
+    "repeatable": false
+  },
+  {
+    "id": "technick:hp-up",
+    "name": "HP Up",
+    "kind": "technick",
+    "sourcebookId": "core-v04",
+    "prerequisiteText": "None",
+    "description": "Increase maximum HP by five plus character level.",
+    "repeatable": false
+  },
+  {
+    "id": "technick:mp-up",
+    "name": "MP Up",
+    "kind": "technick",
+    "sourcebookId": "core-v04",
+    "prerequisiteText": "Trained in Spellcraft",
+    "description": "Increase maximum MP by five plus character level.",
+    "repeatable": false
+  },
+  {
+    "id": "technick:improved-initiative",
+    "name": "Improved Initiative",
+    "kind": "technick",
+    "sourcebookId": "core-v04",
+    "prerequisiteText": "None",
+    "description": "Reduce initiative die one step, with d3 as the lower limit.",
+    "repeatable": true
+  },
+  {
+    "id": "technick:linguist",
+    "name": "Linguist",
+    "kind": "technick",
+    "sourcebookId": "core-v04",
+    "prerequisiteText": "None",
+    "description": "Learn additional languages based on Intelligence.",
+    "repeatable": true
+  },
+  {
+    "id": "technick:weapon-proficiency-axes",
+    "name": "Weapon Proficiency (axes)",
+    "kind": "technick",
+    "sourcebookId": "core-v04",
+    "prerequisiteText": "None",
+    "description": "Ignore nonproficiency penalties for axes.",
+    "repeatable": false
+  },
+  {
+    "id": "technick:weapon-proficiency-bludgeons",
+    "name": "Weapon Proficiency (bludgeons)",
+    "kind": "technick",
+    "sourcebookId": "core-v04",
+    "prerequisiteText": "None",
+    "description": "Ignore nonproficiency penalties for bludgeons.",
+    "repeatable": false
+  },
+  {
+    "id": "technick:weapon-proficiency-knives",
+    "name": "Weapon Proficiency (knives)",
+    "kind": "technick",
+    "sourcebookId": "core-v04",
+    "prerequisiteText": "None",
+    "description": "Ignore nonproficiency penalties for knives.",
+    "repeatable": false
+  },
+  {
+    "id": "technick:weapon-proficiency-polearms",
+    "name": "Weapon Proficiency (polearms)",
+    "kind": "technick",
+    "sourcebookId": "core-v04",
+    "prerequisiteText": "None",
+    "description": "Ignore nonproficiency penalties for polearms.",
+    "repeatable": false
+  },
+  {
+    "id": "technick:weapon-proficiency-swords",
+    "name": "Weapon Proficiency (swords)",
+    "kind": "technick",
+    "sourcebookId": "core-v04",
+    "prerequisiteText": "None",
+    "description": "Ignore nonproficiency penalties for swords.",
+    "repeatable": false
+  },
+  {
+    "id": "technick:weapon-proficiency-crossbows",
+    "name": "Weapon Proficiency (crossbows)",
+    "kind": "technick",
+    "sourcebookId": "core-v04",
+    "prerequisiteText": "None",
+    "description": "Ignore nonproficiency penalties for crossbows.",
+    "repeatable": false
+  },
+  {
+    "id": "technick:weapon-proficiency-bows",
+    "name": "Weapon Proficiency (bows)",
+    "kind": "technick",
+    "sourcebookId": "core-v04",
+    "prerequisiteText": "None",
+    "description": "Ignore nonproficiency penalties for bows.",
+    "repeatable": false
+  },
+  {
+    "id": "technick:weapon-proficiency-staves",
+    "name": "Weapon Proficiency (staves)",
+    "kind": "technick",
+    "sourcebookId": "core-v04",
+    "prerequisiteText": "None",
+    "description": "Ignore nonproficiency penalties for staves.",
     "repeatable": false
   }
 ]

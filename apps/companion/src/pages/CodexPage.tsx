@@ -65,7 +65,9 @@ export default function CodexPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const hasOpenedEntry = useRef(false);
-  const selected = selectedId === null ? undefined : findCodexEntry(index, selectedId);
+  const selectedEntry = selectedId === null ? undefined : findCodexEntry(index, selectedId);
+  const selected = selectedEntry && (selectedEntry.category === 'sourcebook' || selectedEntry.sourcebookId === null || enabledSourcebooks.has(selectedEntry.sourcebookId))
+    ? selectedEntry : undefined;
 
   const results = useMemo(() => {
     const options: CodexSearchOptions = {
@@ -77,7 +79,8 @@ export default function CodexPage() {
         source === 'unclassified' ? { sourcebookIds: new Set<string>(), includeUnclassified: true } :
         source !== 'all' ? { sourcebookIds: new Set<string>([source]) } : {}),
     };
-    return searchCodex(index, options);
+    return searchCodex(index, options).filter((entry) =>
+      entry.category === 'sourcebook' || entry.sourcebookId === null || enabledSourcebooks.has(entry.sourcebookId));
   }, [index, query, category, equipmentKind, source, enabledSourcebooks]);
 
   // Move focus to the detail heading, or back to the browse heading.
@@ -97,7 +100,7 @@ export default function CodexPage() {
 
   function browseSourcebook(id: SourcebookId) {
     resetFilters();
-    setSource(id);
+    setSource(enabledSourcebooks.has(id) ? id : 'all');
     setSelectedId(null);
   }
 
@@ -126,7 +129,7 @@ export default function CodexPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       <header className="space-y-1">
-        <h1 ref={heading} tabIndex={-1} className="font-serif text-3xl font-bold text-slate-100">Val’Daera Codex</h1>
+        <h1 ref={heading} tabIndex={-1} className="scroll-mt-20 font-serif text-3xl font-bold text-slate-100">Val’Daera Codex</h1>
         <p className="text-sm text-slate-400">Browse the rules, abilities, equipment and lore of Last Arc.</p>
       </header>
 
@@ -165,7 +168,7 @@ export default function CodexPage() {
             }} className={selectClass}>
               <option value="all">All records</option>
               <option value="enabled">Enabled sourcebooks</option>
-              {SOURCEBOOKS.map((book) => <option key={book.id} value={book.id}>{book.name}</option>)}
+              {SOURCEBOOKS.filter((book) => enabledSourcebooks.has(book.id)).map((book) => <option key={book.id} value={book.id}>{book.name}</option>)}
               <option value="unclassified">Source not recorded</option>
             </select>
           </label>
@@ -227,6 +230,8 @@ export default function CodexPage() {
         </section>
       )}
 
+      <button type="button" onClick={() => { heading.current?.scrollIntoView({ block: 'start' }); heading.current?.focus({ preventScroll: true }); }}
+        className="sticky bottom-20 lg:bottom-4 ml-auto block rounded-lg border border-arc-gold bg-arc-card px-4 py-3 text-sm font-semibold text-arc-gold shadow-lg">Return to top ↑</button>
       {results.length > visibleCount && (
         <div className="text-center">
           <button type="button" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}

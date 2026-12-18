@@ -29,7 +29,7 @@ describe('Val’Daera Codex', () => {
   it('is browsable without creating a character', () => {
     render(<CodexPage />);
     expect(screen.getByRole('heading', { name: 'Val’Daera Codex' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(getCodexIndex().length + ' entries found');
+    expect(screen.getByRole('status')).toHaveTextContent(getCodexIndex().filter(entry => entry.category === 'sourcebook' || entry.sourcebookId !== SOURCEBOOK_IDS.ATLAS_DTR).length + ' entries found');
   });
 
   it('searches canonical Technicks and opens the rules detail', () => {
@@ -54,13 +54,11 @@ describe('Val’Daera Codex', () => {
     expect(screen.getByRole('button', { name: 'View Power Attack' })).toBeInTheDocument();
   });
 
-  it('keeps Atlas content browseable but labels its disabled sourcebook', () => {
+  it('hides disabled Atlas content from ordinary browsing', () => {
     render(<CodexPage />);
     choose('Category', 'talent');
     search('Antapex');
-    click('View Antapex');
-    expect(screen.getByText('Not enabled in companion settings')).toBeInTheDocument();
-    expect(screen.getByText('Last Arc Atlas DTR')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'View Antapex' })).not.toBeInTheDocument();
   });
 
   it('filters enabled sourcebooks and responds to Atlas settings', () => {
@@ -74,7 +72,8 @@ describe('Val’Daera Codex', () => {
     expect(screen.getByRole('button', { name: 'View Antapex' })).toBeInTheDocument();
   });
 
-  it('supports explicit book filtering independently of settings', () => {
+  it('supports explicit book filtering when Atlas is enabled', () => {
+    state.atlasEnabled = true;
     render(<CodexPage />);
     search('Antapex');
     choose('Category', 'talent');
@@ -119,7 +118,8 @@ describe('Val’Daera Codex', () => {
     expect(screen.getByText('Flexible attribute')).toBeInTheDocument();
   });
 
-  it('browses a sourcebook catalog from its detail page', () => {
+  it('browses an enabled sourcebook catalog from its detail page', () => {
+    state.atlasEnabled = true;
     render(<CodexPage />);
     choose('Category', 'sourcebook');
     click('View Last Arc Atlas DTR');

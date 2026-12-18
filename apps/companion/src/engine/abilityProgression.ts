@@ -30,6 +30,9 @@ export function generateAbilitySlots(history: readonly ClassLevelEvent[]): Abili
     if (characterLevel % 2 === 1) {
       slots.push({ id: `level-${characterLevel}-general-technick`, characterLevel, classId, classLevel, kind: 'technick', source: 'general-technick' });
     }
+    if (classLevel === 1 && characterLevel > 1) {
+      slots.push({ id: `level-${characterLevel}-${classId}-starting-technick`, characterLevel, classId, classLevel, kind: 'technick', source: 'class-starting-technick' });
+    }
     if (classLevel % 2 === 0) {
       slots.push({ id: `level-${characterLevel}-${classId}-bonus-technick`, characterLevel, classId, classLevel, kind: 'technick', source: 'class-bonus-technick' });
     } else {

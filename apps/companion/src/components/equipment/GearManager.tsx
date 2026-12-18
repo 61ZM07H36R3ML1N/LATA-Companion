@@ -7,7 +7,15 @@ import BulkTracker from './BulkTracker';
 import { selectManualEquipment, equipmentSnapshot, EQUIPPED_SLOTS, SLOT_LABELS, type EquippedSlot } from '../../engine/equipmentInventory';
 import ClassCombatHelpers from '../combat/ClassCombatHelper';
 import type { CharacterSheet, Equipment } from '../../types';
-import { rollWeaponDamage, toCombatWeapon, type RollResult } from '../../engine/combat';
+import { rollCharacterWeaponAttackWithBreak, rollWeaponDamage, toCombatWeapon, type AttackSkill, type RollResult } from '../../engine/combat';
+
+import { getBreakState } from '../../engine/breakGauge';
+import { resolveEquippedWeaponSkills } from '../../engine/equipmentWeaponSkills';
+import { getWeaponProficiencyPenalty } from '../../engine/weaponProficiency';
+import { calculateSkill } from '../../engine/skills';
+import { effectiveScore } from '../../engine/characterResources';
+import { attackTechnickChoices, attackTechnickEffects, dualWieldPenalty, type AttackTechnick } from '../../engine/attackTechnicks';
+import { getTotalLevel } from '../../engine/formulas';
 
 interface GearManagerProps {
   /** Adventure exposes only readied equipment and combat actions. */
@@ -38,6 +46,8 @@ function ActiveGearManager({
   onCombatResult,
 }: GearManagerProps & { sheet: CharacterSheet }) {
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [dualAttack, setDualAttack] = useState(false);
+  const canAct = getBreakState(sheet.breakStep).canAct;
 
   const mainHand = sheet.equipped.mainHand;
   const offHand = sheet.equipped.offHand;
@@ -139,6 +149,12 @@ function ActiveGearManager({
                 aria-label="Off-Hand / Shield"
                 value={offHand?.id || ''}
                 onChange={(e) => {
+                  const weapon = WEAPONS.find((w) => w.id === e.target.value);
+                  if (weapon) {
+                    updateEquippedSlot('offHand', { id: weapon.id, name: weapon.name, slot: 'mainHand', bulk: weapon.bulk,
+                      damageDice: weapon.damage, damageType: weapon.damageType, atkBonus: weapon.atkBonus, specialText: weapon.special });
+                    return;
+                  }
                   const item = SHIELDS.find((s) => s.id === e.target.value);
                   updateEquippedSlot(
                     'offHand',
@@ -157,6 +173,7 @@ function ActiveGearManager({
                 className="w-full bg-arc-bg border border-arc-border rounded p-1.5 text-slate-200 focus:outline-none focus:border-arc-accent"
               >
                 <option value="">None</option>
+                <optgroup label="Weapons">{WEAPONS.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</optgroup>
                 {SHIELDS.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name} ({s.size})
@@ -311,49 +328,18 @@ function ActiveGearManager({
       <div className="space-y-2 pt-1">
         <span className="text-[10px] uppercase font-bold text-slate-400">Ready Actions</span>
 
-        {mainHand ? (
-          <div className="p-3 bg-arc-card rounded border border-arc-border flex justify-between items-center">
-            <div className="space-y-1">
-              <div className="font-bold text-slate-100 flex items-center gap-1.5">
-                {mainHand.name}
-                <span className="text-[10px] px-1.5 py-0.2 rounded bg-arc-bg border border-arc-border text-slate-400 capitalize">
-                  {mainHand.damageType}
-                </span>
-                {mainHand.specialText && (
-                  <span
-                    className="cursor-help text-[10px] text-amber-400 flex items-center gap-0.5"
-                    title={mainHand.specialText}
-                  >
-                    <Sparkles size={11} /> Special
-                  </span>
-                )}
-              </div>
-              <div className="text-slate-400 text-[11px]">
-                Formula: <span className="text-slate-200 font-mono">{mainHand.damageDice}</span> • Bulk:{' '}
-                <span className="text-slate-200 font-mono">{mainHand.bulk}</span>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                const weapon = toCombatWeapon(mainHand);
-                const result = rollWeaponDamage(sheet, weapon, {
-                  attribute: 'str'
-                });
-                onCombatResult(`${mainHand.name} Damage`, result);
-              }}
-              className="px-3 py-1 bg-arc-bg hover:bg-arc-cardHover border border-arc-border rounded text-arc-accent font-semibold transition-all shadow-sm"
-            >
-              Roll Damage
-            </button>
-          </div>
-        ) : (
-          <div className="p-2.5 bg-arc-card rounded border border-arc-border text-slate-400 italic">
-            No main weapon equipped (Unarmed).
-          </div>
+        {mainHand?.damageDice && offHand?.damageDice && (
+          <label className="flex items-center gap-2 rounded border border-arc-border p-3">
+            <input type="checkbox" checked={dualAttack} onChange={(event) => setDualAttack(event.target.checked)} />
+            Apply two-weapon attack penalties ({dualWieldPenalty(sheet)} to each attack)
+          </label>
         )}
-
-        {offHand && (
+        {mainHand?.damageDice ? <WeaponActions key={mainHand.id + ':main'} sheet={sheet} item={mainHand}
+          hand="Main hand" dual={dualAttack && !!offHand?.damageDice} onResult={onCombatResult} />
+          : <div className="p-2.5 bg-arc-card rounded border border-arc-border text-slate-400 italic">No main weapon equipped (Unarmed).</div>}
+        {offHand?.damageDice && <WeaponActions key={offHand.id + ':off'} sheet={sheet} item={offHand}
+          hand="Off hand" dual={dualAttack && !!mainHand?.damageDice} onResult={onCombatResult} />}
+        {offHand && !offHand.damageDice && (
           <div className="p-3 bg-arc-card rounded border border-arc-border flex justify-between items-center">
             <div className="space-y-1">
               <div className="font-bold text-slate-100 flex items-center gap-1.5">
@@ -373,12 +359,14 @@ function ActiveGearManager({
             </div>
             <button
               type="button"
+              disabled={!canAct}
               onClick={() => {
+                if (!getBreakState(useCharacterStore.getState().sheet.breakStep).canAct) return;
                 const event = resolveRoll({
                   sides: 20,
                   label: `${offHand.name} Block Check`,
                   category: 'skill',
-                  modifier: offHand.atkBonus ?? 0,
+                  modifier: (offHand.atkBonus ?? 0) + getBreakState(sheet.breakStep).penalty,
                   explodes: false,
                 });
 
@@ -399,7 +387,73 @@ function ActiveGearManager({
       </div>
 
       {/* Interactive Class Arcana & Resonance Helpers */}
-      <ClassCombatHelpers onPublishRoll={onPublishRoll} />
+      <fieldset disabled={!canAct} className="min-w-0 disabled:opacity-60"><ClassCombatHelpers onPublishRoll={onPublishRoll} /></fieldset>
     </div>
   );
+}
+
+function WeaponActions({ sheet, item, hand, dual, onResult }: {
+  sheet: CharacterSheet; item: Equipment; hand: string; dual: boolean;
+  onResult: GearManagerProps['onCombatResult'];
+}) {
+  const resolution = resolveEquippedWeaponSkills(sheet, item);
+  const [selectedSkill, setSelectedSkill] = useState<AttackSkill | null>(null);
+  const [technick, setTechnick] = useState<AttackTechnick>('none');
+  const [mightyPenalty, setMightyPenalty] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+  const skills: AttackSkill[] = resolution.canWield ? resolution.skills : [];
+  const skill = selectedSkill && skills.includes(selectedSkill) ? selectedSkill : skills[0];
+  const choices: AttackTechnick[] = skill ? attackTechnickChoices(sheet, skill) : ['none'];
+  const activeTechnick: AttackTechnick = choices.includes(technick) ? technick : 'none';
+  const ready = !!skill && resolution.canWield && getBreakState(sheet.breakStep).canAct;
+  const trained = skill ? calculateSkill(sheet, skill).canRoll : false;
+
+  function roll(damage: boolean) {
+    setError(null);
+    try {
+      const current = useCharacterStore.getState().sheet;
+      if (current.id !== sheet.id || !getBreakState(current.breakStep).canAct) throw new Error('Character cannot act.');
+      const wielded = hand === 'Main hand' ? current.equipped.mainHand : current.equipped.offHand;
+      if (!wielded || wielded.id !== item.id || !skill || !resolution.canWield) throw new Error('Weapon is no longer ready.');
+      const weapon = toCombatWeapon(wielded);
+      const applied = attackTechnickEffects(current, skill, activeTechnick, mightyPenalty);
+      const label = hand + ': ' + item.name + (activeTechnick === 'none' ? '' : ' · ' + activeTechnick);
+      if (damage) {
+        const result = rollWeaponDamage(current, weapon, { attribute: 'none',
+          situationalBonus: applied.damage + (['crossbows', 'staves'].includes(resolution.category) ? 0 : Math.floor((effectiveScore(current, 'str') - 10) / 2) * (skill === '2-Handed' ? 2 : 1)),
+          extraDice: applied.extraDice, applyWandwork: resolution.category === 'staves' });
+        onResult(label + ' Damage', result);
+      } else {
+        const penalty = getWeaponProficiencyPenalty(current, resolution.category) + (dual ? dualWieldPenalty(current) : 0);
+        onResult(label + ' Attack (' + skill + ')', rollCharacterWeaponAttackWithBreak(current, weapon, skill, applied.attack + penalty));
+      }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Unable to roll weapon.'); }
+  }
+
+  return <section className="space-y-3 rounded-lg border border-arc-border bg-arc-card p-3" aria-label={hand + ' weapon actions'}>
+    <div><p className="text-xs text-slate-400">{hand}</p><p className="font-semibold text-slate-100">{item.name} · {item.damageDice} {item.damageType}</p></div>
+    {resolution.status !== 'ready' && <p className="text-amber-300">{resolution.reason}</p>}
+    {skills.length > 1 && <div className="flex flex-wrap gap-2" aria-label="Attack skill">{skills.map(value => <button type="button" key={value} aria-pressed={skill === value}
+      className={'rounded border border-arc-border px-3 py-2 ' + (skill === value ? 'text-arc-gold' : 'text-slate-400')}
+      onClick={() => setSelectedSkill(value)}>{value}</button>)}</div>}
+    {choices.length > 1 && <label className="block space-y-1">Attack Technick
+      <select value={activeTechnick} onChange={(event) => setTechnick(event.target.value as AttackTechnick)}
+        className="w-full rounded border border-arc-border bg-arc-bg p-2">
+        {choices.map(choice => <option key={choice}>{choice === 'none' ? 'none' : choice}</option>)}
+      </select>
+    </label>}
+    {activeTechnick === 'Power Attack' && <p className="text-amber-300">Confirm two minor actions are spent this turn.</p>}
+    {activeTechnick === 'Rapid Strike' && <p className="text-amber-300">Not available while charging.</p>}
+    {activeTechnick === 'Rapid Shot' && <p className="text-amber-300">Confirm two pieces of ammunition or two thrown weapons are spent.</p>}
+    {activeTechnick === 'Mighty Strikes' && <label className="flex gap-2">Attack penalty
+      <input type="number" value={mightyPenalty} min={1} max={Math.min(5, 1 + Math.floor(getTotalLevel(sheet) / 4))}
+        onChange={event => setMightyPenalty(Number(event.target.value))} className="w-16 bg-arc-bg rounded border border-arc-border" /></label>}
+    <div className="flex flex-wrap gap-2">
+      <button type="button" disabled={!ready || !trained} onClick={() => roll(false)}
+        className="min-h-11 rounded border border-arc-border px-3 font-semibold text-arc-gold disabled:opacity-40">Roll Attack{skill ? ' · ' + skill : ''}</button>
+      <button type="button" disabled={!ready} onClick={() => roll(true)}
+        className="min-h-11 rounded border border-arc-border px-3 font-semibold text-arc-accent disabled:opacity-40">Roll Damage</button>
+    </div>
+    {error && <p role="alert" className="text-rose-300">{error}</p>}
+  </section>;
 }

@@ -1,7 +1,7 @@
 import { CLASSES } from '../data';
 import type { CharacterSheet } from '../types';
 import type { AbilityProgressionState, ClassLevelEvent } from '../types/abilities';
-import { getModifier } from './formulas';
+import { effectiveScore, getCharacterResources } from './characterResources';
 import { checkAdvancedClassEligibility } from './classRequirements';
 import { importLegacyAbilities, validateAcquisitionSlots, validateLevelHistory, generateAbilitySlots } from './abilityProgression';
 
@@ -87,18 +87,25 @@ export function advanceCharacter(sheet: CharacterSheet, choices: AdvancementChoi
     }
   }
 
-  const hpGained = Math.max(1, selected.hpPerLevel + getModifier(sheet.baseAttributes.vit));
-  const mpGained = Math.max(0, selected.mpPerLevel + getModifier(sheet.baseAttributes.mnd));
   const nextClasses = sheet.classes.map((entry) => ({ ...entry }));
   const index = nextClasses.findIndex((entry) => entry.name === selected.name);
   const classLevel = index >= 0 ? nextClasses[index].level + 1 : 1;
   if (index >= 0) nextClasses[index] = { ...nextClasses[index], level: classLevel };
   else nextClasses.push({ name: selected.name, level: classLevel });
 
+  const before = getCharacterResources(sheet);
+  const after = getCharacterResources({ ...sheet, classes: nextClasses });
+  const hpGained = after.maxHp - before.maxHp;
+  const mpGained = after.maxMp - before.maxMp;
+
   const event: ClassLevelEvent = {
     characterLevel: previousLevel + 1,
     classId: selected.id,
     classLevel,
+    attributesAtLevel: { str: effectiveScore(sheet, 'str'), vit: effectiveScore(sheet, 'vit'),
+      agi: effectiveScore(sheet, 'agi'), int: effectiveScore(sheet, 'int'),
+      mnd: effectiveScore(sheet, 'mnd'), chr: effectiveScore(sheet, 'chr') },
+    trainedSkillsAtLevel: [...sheet.trainedSkills],
   };
   const nextProgression: AbilityProgressionState = verifiedHistory
     ? {

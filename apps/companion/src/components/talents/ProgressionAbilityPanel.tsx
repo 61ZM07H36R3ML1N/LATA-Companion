@@ -31,11 +31,16 @@ export default function ProgressionAbilityPanel() {
     </div>
     {!validHistory && <div role="status" className="rounded border border-amber-500/40 p-3 text-amber-200">Progression-history reconciliation is required before selecting abilities. Existing abilities remain preserved. Open the Character History tab to reconcile your character.</div>}
     {error && <p role="alert" className="text-rose-300">{error}</p>}
-    {openSlots.map(slot => <div key={slot.id} className="rounded border border-arc-border bg-arc-card p-3">
-      <p className="mb-2 font-semibold text-slate-200">Level {slot.characterLevel} · {slot.classId} {slot.classLevel} · {slot.source}</p>
-      {slot.kind === 'technick' ? <TechnickPicker slot={slot} acquired={progression?.acquisitions ?? []} enabledSourcebooks={getAbilityEligibilityContext(slot, progression?.acquisitions ?? [], atlasEnabled).enabledSourcebooks} knownAbilitiesAtLevel={getAbilityEligibilityContext(slot, progression?.acquisitions ?? [], atlasEnabled).knownAbilitiesAtLevel} onSelect={id => selectAbility(slot.id,id)} /> :
-        <TalentTreeBrowser slot={slot} acquired={progression?.acquisitions ?? []} enabledSourcebooks={getAbilityEligibilityContext(slot, progression?.acquisitions ?? [], atlasEnabled).enabledSourcebooks} knownAbilitiesAtLevel={getAbilityEligibilityContext(slot, progression?.acquisitions ?? [], atlasEnabled).knownAbilitiesAtLevel} onSelect={id => selectAbility(slot.id,id)} />}
-    </div>)}
+    {openSlots.map(slot => {
+      const context = getAbilityEligibilityContext(slot, progression?.acquisitions ?? [], atlasEnabled, progression?.levelHistory);
+      const props = { slot, acquired: context.acquired, enabledSourcebooks: context.enabledSourcebooks,
+        knownAbilitiesAtLevel: context.knownAbilitiesAtLevel, attributesAtLevel: context.attributesAtLevel,
+        trainedSkillsAtLevel: context.trainedSkillsAtLevel, onSelect: (id: string) => selectAbility(slot.id, id) };
+      return <div key={slot.id} className="rounded border border-arc-border bg-arc-card p-3">
+        <p className="mb-2 font-semibold text-slate-200">Level {slot.characterLevel} · {slot.classId} {slot.classLevel} · {slot.source}</p>
+        {slot.kind === 'technick' ? <TechnickPicker {...props} /> : <TalentTreeBrowser {...props} />}
+      </div>;
+    })}
     <div className="rounded border border-arc-border p-3">
       <h3 className="font-semibold text-arc-gold">Acquisition ledger</h3>
       {(progression?.acquisitions ?? []).map(a => <p key={a.id} className="mt-1 text-slate-300">#{a.acquisitionOrder} {a.abilityName} · {a.characterLevel === null ? 'Legacy — level unknown' : `Level ${a.characterLevel}, ${a.classId} ${a.classLevel}`} · {a.source}</p>)}

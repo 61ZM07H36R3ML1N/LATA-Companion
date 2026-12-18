@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { Dice5 } from 'lucide-react';
 import type { RollEvent } from '@lata/dice';
 
 interface DiceRollerProps {
-  onRoll: (sides: number, label: string, explodes?: boolean) => void;
+  onRoll: (sides: number, label: string, explodes?: boolean, count?: number) => void;
   history: readonly RollEvent[];
 }
 
@@ -10,17 +11,26 @@ const DICE = [4, 6, 8, 10, 12, 20] as const;
 
 export default function DiceRoller({ onRoll, history }: DiceRollerProps) {
   const latest = history[0];
+  const [count, setCount] = useState(1);
+  const [explodes, setExplodes] = useState(false);
   return (
     <section className="bg-arc-card p-3 rounded-lg border border-arc-border" aria-label="Dice roller">
       <div className="flex items-center justify-between mb-2 gap-2">
         <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5 uppercase">
           <Dice5 size={14} className="text-arc-accent" aria-hidden="true" /> Dice Roller &amp; Explosions
         </span>
-        <span className="text-[10px] text-slate-400">d4–d12 explode on maximum rolls</span>
+        
+      </div>
+      <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+        <label className="flex items-center gap-2">Dice count
+          <input type="number" min={1} max={100} value={count} onChange={(event) => setCount(Number(event.target.value))}
+            className="w-16 rounded border border-arc-border bg-arc-bg p-2" />
+        </label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={explodes} onChange={(event) => setExplodes(event.target.checked)} /> Exploding dice</label>
       </div>
       <div className="flex flex-wrap gap-2">
         {DICE.map((sides) => (
-          <button key={sides} type="button" onClick={() => onRoll(sides, `d${sides}`, sides <= 12)}
+          <button key={sides} type="button" disabled={!Number.isSafeInteger(count) || count < 1 || count > 100} onClick={() => onRoll(sides, `${count}d${sides}`, explodes, count)}
             className="flex-1 min-w-[55px] min-h-11 bg-arc-bg hover:bg-arc-cardHover border border-arc-border rounded text-xs font-semibold hover:border-arc-accent transition-colors">
             d{sides}
           </button>
