@@ -25,18 +25,39 @@ function readNativeBackup(parsed: unknown): {
   character: CharacterSheet;
   portraitDataUrl: string | undefined;
 } {
-  if (!isObject(parsed)) throw new Error('Expected a native character backup object.');
-
-  const { portraitDataUrl, ...character } = parsed;
-  assertCharacterSheet(character);
-
-  if (portraitDataUrl !== undefined &&
-      (typeof portraitDataUrl !== 'string' ||
-       !/^data:image\/(?:png|jpe?g|webp|gif|avif);base64,/i.test(portraitDataUrl))) {
-    throw new Error('Invalid portrait backup. Expected an embedded image data URL.');
+  if (!isObject(parsed)) {
+    throw new Error('Expected a native character backup object.');
   }
 
-  return { character, portraitDataUrl };
+  const {
+    portraitDataUrl: rawPortraitDataUrl,
+    ...character
+  } = parsed;
+
+  assertCharacterSheet(character);
+
+  if (rawPortraitDataUrl === undefined) {
+    return {
+      character,
+      portraitDataUrl: undefined,
+    };
+  }
+
+  if (
+    typeof rawPortraitDataUrl !== 'string' ||
+    !/^data:image\/(?:png|jpe?g|webp|gif|avif);base64,/i.test(
+      rawPortraitDataUrl,
+    )
+  ) {
+    throw new Error(
+      'Invalid portrait backup. Expected an embedded image data URL.',
+    );
+  }
+
+  return {
+    character,
+    portraitDataUrl: rawPortraitDataUrl,
+  };
 }
 
 /**

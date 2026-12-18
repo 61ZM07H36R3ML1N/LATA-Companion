@@ -1,3 +1,4 @@
+import { MAX_BREAK_STEP } from '../engine/breakGauge';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -672,7 +673,7 @@ export const useCharacterStore = create<CharacterStore>()(
             sheet: {
               ...state.sheet,
               breakStep: Math.min(
-                4,
+                MAX_BREAK_STEP,
                 Math.max(0, step),
               ),
             },

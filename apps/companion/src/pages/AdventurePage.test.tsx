@@ -14,11 +14,6 @@ vi.mock('../components/combat/ResourceBar', () => ({
     <div><p>{kind}: {current}</p><button type="button" onClick={() => onChange(-1)}>Spend {kind}</button></div>
   ),
 }));
-vi.mock('../components/combat/BreakGaugeTracker', () => ({
-  default: ({ step, onChange }: { step: number; onChange: (step: number) => void }) => (
-    <div><p>Break step: {step}</p><button type="button" onClick={() => onChange(4)}>Set broken state</button></div>
-  ),
-}));
 vi.mock('../components/equipment/GearManager', () => ({
   default: ({ combatOnly, onPublishRoll }: { combatOnly: boolean; onPublishRoll: (event: RollEvent) => void }) => (
     <div>
@@ -115,13 +110,36 @@ describe('Adventure workspace', () => {
     expect(screen.getByRole('button', { name: 'Spend 1' })).toBeDisabled();
   });
 
-  it('shows the broken state using the existing defense engine', () => {
+  it('transitions through impaired, broken, and recovered states', () => {
     add();
     open();
-    click('Set broken state');
+
+    click('Step 4, penalty -10');
+
     expect(store().sheet.breakStep).toBe(4);
-    expect(screen.getByText(/Broken — cannot act/)).toBeInTheDocument();
-    expect(screen.getByText('Break step: 4')).toBeInTheDocument();
+    expect(screen.getByText(
+      'Break penalty: -10. Threshold is unchanged.'
+    )).toBeInTheDocument();
+
+    click('Broken, incapacitated');
+
+    expect(store().sheet.breakStep).toBe(5);
+    expect(screen.getByText('Status: Broken'))
+      .toBeInTheDocument();
+
+    expect(screen.getByText(
+      'Broken — cannot act. Resolve recovery before taking actions.'
+    )).toBeInTheDocument();
+
+    click('Normal, penalty 0');
+
+    expect(store().sheet.breakStep).toBe(0);
+    expect(screen.getByText('Status: Normal'))
+      .toBeInTheDocument();
+
+    expect(screen.queryByText(
+      /Resolve recovery before taking actions/
+    )).not.toBeInTheDocument();
   });
 
   it('confirms daily hero-point reset', () => {
