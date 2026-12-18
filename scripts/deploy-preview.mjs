@@ -76,9 +76,9 @@ try {
   const publish = args.includes('--publish');
 
   check(
-    git(['branch', '--show-current']) === 'v2',
-    'Preview deployment must run from the v2 branch.',
-  );
+  git(['branch', '--show-current']) === 'develop/v2',
+  'Preview deployment must run from the develop/v2 branch.',
+);
 
   if (publish) {
     check(
