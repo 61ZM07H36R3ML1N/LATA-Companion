@@ -1,3 +1,5 @@
+import { resolveEquippedWeaponSkills } from './equipmentWeaponSkills';
+import { getSizeRank } from './characterSize';
 import type { CharacterSheet, Equipment } from '../types';
 
 export const EQUIPPED_SLOTS = [
@@ -81,14 +83,21 @@ export function acquireEquipment(
   };
 }
 
-export function compatibleSlots(item: Equipment): readonly EquippedSlot[] {
+export function compatibleSlots(item: Equipment, sheet?: CharacterSheet): readonly EquippedSlot[] {
+  if (item.damageDice && (item.slot === 'mainHand' || item.slot === 'offHand')) {
+    if (!sheet) return ['mainHand', 'offHand'];
+    const resolution = resolveEquippedWeaponSkills(sheet, item);
+    return resolution.canWield && (resolution.skills.includes('1-Handed') || resolution.skills.includes('Light Weapon')
+      || (resolution.category === 'crossbows' && getSizeRank(resolution.weaponSize) <= getSizeRank(resolution.characterSize)))
+      ? ['mainHand', 'offHand'] : ['mainHand'];
+  }
   if (item.slot === 'accessory') return ['accessory1', 'accessory2'];
   return EQUIPPED_SLOTS.filter((slot) =>
     slot !== 'accessory1' && slot !== 'accessory2' && slot === item.slot);
 }
 
 function itemForSlot(item: Equipment, slot: EquippedSlot): Equipment {
-  const itemSlot = slot === 'accessory1' || slot === 'accessory2' ? 'accessory' : slot;
+  const itemSlot = item.damageDice && (slot === 'mainHand' || slot === 'offHand') ? 'mainHand' : slot === 'accessory1' || slot === 'accessory2' ? 'accessory' : slot;
   return { ...item, slot: itemSlot };
 }
 
@@ -128,6 +137,15 @@ export function equipInventoryItem(
   const displaced = equipped[slot];
   if (displaced) inventory.push(itemForSlot(displaced, slot));
   equipped[slot] = itemForSlot(item, slot);
+  if ((slot === 'mainHand' || slot === 'offHand') && equipped.offHand) {
+    const oneHanded = (weapon: Equipment) => {
+      const resolution = resolveEquippedWeaponSkills(sheet, weapon);
+      return resolution.canWield && (resolution.skills.includes('1-Handed') || resolution.skills.includes('Light Weapon')
+        || (resolution.category === 'crossbows' && getSizeRank(resolution.weaponSize) <= getSizeRank(resolution.characterSize)));
+    };
+    if (equipped.offHand.damageDice && !oneHanded(equipped.offHand)) throw new Error('Off-hand weapons must be usable in one hand.');
+    if (equipped.mainHand?.damageDice && !oneHanded(equipped.mainHand)) throw new Error('Unequip the off hand before readying a two-handed or unsupported weapon.');
+  }
   return { ...sheet, inventory, equipped };
 }
 

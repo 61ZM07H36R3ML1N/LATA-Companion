@@ -1,3 +1,4 @@
+import { getCharacterResources } from '../engine/characterResources';
 import { MAX_BREAK_STEP } from '../engine/breakGauge';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -644,7 +645,7 @@ export const useCharacterStore = create<CharacterStore>()(
               ...state.sheet,
               currentHp: Math.max(
                 0,
-                state.sheet.currentHp + delta,
+                Math.min(Math.max(state.sheet.currentHp, getCharacterResources(state.sheet).maxHp), state.sheet.currentHp + delta),
               ),
             },
           })),
@@ -659,7 +660,7 @@ export const useCharacterStore = create<CharacterStore>()(
               ...state.sheet,
               currentMp: Math.max(
                 0,
-                state.sheet.currentMp + delta,
+                Math.min(Math.max(state.sheet.currentMp, getCharacterResources(state.sheet).maxMp), state.sheet.currentMp + delta),
               ),
             },
           })),
@@ -841,7 +842,7 @@ export const useCharacterStore = create<CharacterStore>()(
             //
             // Requirements that depend on unavailable
             // history must remain unresolved.
-            const context = getAbilityEligibilityContext(slot, progression.acquisitions, state.atlasEnabled);
+            const context = getAbilityEligibilityContext(slot, progression.acquisitions, state.atlasEnabled, progression.levelHistory);
 
             // Validate and create the acquisition.
             // This function must not mutate existing state.

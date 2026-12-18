@@ -1,5 +1,5 @@
 import { CLASSES, RACES } from '../data';
-import { getModifier } from './formulas';
+import { classResourceTotals } from './characterResources';
 import type { AttributeKey, CharacterSheet } from '../types';
 import type { AbilityAcquisition, AbilityProgressionState } from '../types/abilities';
 
@@ -142,23 +142,11 @@ function calculateStartingResources(
 ) {
   const selectedClass = getBaseClass(classId);
 
-  const vitMod = getModifier(attributes.vit);
-  const mndMod = getModifier(attributes.mnd);
+  const { maxHp, maxMp } = classResourceTotals(
+    [{ name: selectedClass.name, level }], attributes.vit, attributes.mnd,
+  );
+  return { hp: maxHp, mp: maxMp };
 
-  const hp =
-    selectedClass.startingHp +
-    vitMod +
-    (level - 1) * (selectedClass.hpPerLevel + vitMod);
-
-  const mp =
-    selectedClass.startingMp +
-    mndMod +
-    (level - 1) * (selectedClass.mpPerLevel + mndMod);
-
-  return {
-    hp: Math.max(1, hp),
-    mp: Math.max(0, mp),
-  };
 }
 
 export function getHeroPointMaximum(level: number): number {
@@ -198,6 +186,7 @@ export function createCharacter(
     characterLevel: index + 1,
     classId: selectedClass.id,
     classLevel: index + 1,
+    ...(options.level === 1 ? { attributesAtLevel: { ...attributes }, trainedSkillsAtLevel: [...(options.trainedSkills ?? [])] } : {}),
   }));
   const startingTechnicks = [...new Set(selectedClass.startingTechnicks)];
   const acquisitions: AbilityAcquisition[] = startingTechnicks.map((name, index) => ({

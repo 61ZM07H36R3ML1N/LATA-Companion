@@ -38,6 +38,7 @@ import EquipagePage from './pages/EquipagePage';
 import StudioPage from './pages/StudioPage';
 import AdventurePage from './pages/AdventurePage';
 import { CLASSES } from '@lata/game-data';
+import { getCharacterResources } from './engine/characterResources';
 import { appendSessionRoll, getClassInitiativeDie, isInitiativeRoll } from './engine/adventureSession';
 import CompanionLayout from './layouts/CompanionLayout';
 import HomePage from './pages/HomePage';
@@ -209,35 +210,17 @@ function CharacterWorkspace({
   const totalLevel = useMemo(() => getTotalLevel(sheet), [sheet]);
   const defenses = useMemo(() => calculateDefensesWithBreak(sheet), [sheet]);
   const classInitiativeDie = getClassInitiativeDie(sheet.classes, CLASSES.flat());
-  const vitMod = useMemo(() => getModifier(sheet.baseAttributes.vit), [sheet.baseAttributes.vit]);
-  const mndMod = useMemo(() => getModifier(sheet.baseAttributes.mnd), [sheet.baseAttributes.mnd]);
-  const { maxHp, maxMp } = useMemo(() => {
-    let hp = 0;
-    let mp = 0;
-    sheet.classes.forEach((c, idx) => {
-      const isBase = idx === 0;
-      if (['Warrior', 'Ranger', 'Condottiere'].includes(c.name)) {
-        hp += (isBase ? 30 : 6) + vitMod + (c.level - 1) * (6 + vitMod);
-        mp += (isBase ? 6 : 2) + mndMod + (c.level - 1) * (2 + mndMod);
-      } else if (['Bard', 'Rogue', 'Aeronaut', 'Magnate', 'Mstovari'].includes(c.name)) {
-        hp += (isBase ? 24 : 5) + vitMod + (c.level - 1) * (5 + vitMod);
-        mp += (isBase ? 6 : 2) + mndMod + (c.level - 1) * (2 + mndMod);
-      } else {
-        // Mage, Initiate, Astrologian, Scholar
-        hp += (isBase ? 18 : 4) + vitMod + (c.level - 1) * (4 + vitMod);
-        mp += (isBase ? 12 : 3) + mndMod + (c.level - 1) * (3 + mndMod);
-      }
-    });
-    return { maxHp: Math.max(1, hp), maxMp: Math.max(0, mp) };
-  }, [sheet.classes, vitMod, mndMod]);
+  const { maxHp, maxMp } = useMemo(() => getCharacterResources(sheet), [sheet]);
   const publishRoll = useCallback((event: RollEvent) => {
     setDiceLog((previous) => appendSessionRoll(previous, event));
     if (isInitiativeRoll(event)) setLastInitiativeRoll(event);
   }, []);
 
-  const handleRoll = useCallback((sides: number, label: string, explodes = false): RollEvent => {
+  const handleRoll = useCallback((sides: number, label: string, explodes = false, count = 1, modifier = 0): RollEvent => {
     const event = resolveRoll({
       sides,
+      count,
+      modifier,
       label: explodes ? `${label} (Exploding)` : label,
       category: 'standard',
       explodes,

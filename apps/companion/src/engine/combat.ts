@@ -50,6 +50,8 @@ export interface DamageOptions {
   attribute: DamageAttribute;
   situationalBonus?: number;
   applyWandwork?: boolean;
+  extraDice?: number;
+  strengthMultiplier?: number;
 }
 
 export interface RollResult {
@@ -235,7 +237,7 @@ export function calculateDamageModifierBreakdown(
 ): DamageModifierBreakdown {
   const strengthBonus =
     options.attribute === 'str'
-      ? getModifier(sheet.baseAttributes.str)
+      ? getModifier(sheet.baseAttributes.str) * (options.strengthMultiplier ?? 1)
       : 0;
 
   const hasWandwork = sheet.talents.some(
@@ -290,14 +292,15 @@ export function rollWeaponDamage(
   options: DamageOptions,
   random: RandomSource = Math.random,
 ): RollResult {
-  const expression = parseDamageExpression(
-    weapon.damageDice,
-  );
+  if (!getBreakState(sheet.breakStep).canAct) throw new Error('Character is Broken and cannot attack.');
+  const expression = parseDamageExpression(weapon.damageDice);
+  const extraDice = options.extraDice ?? 0;
+  if (!Number.isSafeInteger(extraDice) || extraDice < 0 || extraDice > 10) throw new RangeError('Invalid additional damage dice.');
 
   const rolls: number[] = [];
   const breakdown: string[] = [];
 
-  for (let i = 0; i < expression.count; i++) {
+  for (let i = 0; i < expression.count + extraDice; i++) {
     const result = rollExplodingDie(
       expression.sides,
       random,

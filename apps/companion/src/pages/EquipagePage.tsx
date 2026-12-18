@@ -106,7 +106,7 @@ function ActiveEquipage({ sheet }: { sheet: CharacterSheet }) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+      <header className={"flex flex-wrap items-end justify-between gap-3" + (view === "merchant" ? " sticky top-16 z-20 bg-arc-bg py-2" : "")}>
         <div>
           <h1 className="font-serif text-3xl font-bold text-slate-100">Equipage</h1>
           <p className="mt-1 text-sm text-slate-400">{sheet.name} · Equipment and inventory</p>
@@ -118,6 +118,9 @@ function ActiveEquipage({ sheet }: { sheet: CharacterSheet }) {
             <p className="text-xl font-semibold text-arc-gold tabular-nums">{Number.isFinite(gold) ? gold.toLocaleString() : 'Invalid'} GP</p>
           </div>
         </div>
+        {view === 'merchant' && message && <div role="status" className="basis-full flex items-center justify-between gap-2 text-sm text-emerald-300">{message}
+          <button type="button" aria-label="Dismiss notification" className="p-2" onClick={() => setMessage(null)}>✕</button>
+        </div>}
       </header>
 
       <BulkTracker sheet={sheet} />
@@ -134,7 +137,7 @@ function ActiveEquipage({ sheet }: { sheet: CharacterSheet }) {
       </nav>
 
       {error && <p role="alert" className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}
-      {message && <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300">{message}</p>}
+      {view !== "merchant" && message && <div role="status" className="sticky top-40 z-20 flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-arc-card p-3 text-sm text-emerald-300">{message}<button type="button" onClick={() => setMessage(null)} aria-label="Dismiss notification" className="p-2">✕</button></div>}
 
       {view === 'inventory' ? (
         <div className="space-y-5">
@@ -176,7 +179,7 @@ function ActiveEquipage({ sheet }: { sheet: CharacterSheet }) {
             ) : (
               <ul className="space-y-2">
                 {inventory.map((item, index) => {
-                  const slots = compatibleSlots(item);
+                  const slots = compatibleSlots(item, sheet);
                   return (
                     <li key={item.id + ':' + index} className="space-y-3 rounded-xl border border-arc-border bg-arc-card p-4">
                       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -229,6 +232,7 @@ function Merchant({
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<Category>('all');
   const [onlyAffordable, setOnlyAffordable] = useState(false);
+  const [sort, setSort] = useState("type");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [stockConfirmed, setStockConfirmed] = useState(false);
   const [visibleCount, setVisibleCount] = useState(24);
@@ -240,8 +244,10 @@ function Merchant({
       if (onlyAffordable && (!Number.isFinite(listing.cost) || !Number.isFinite(sheet.gold) || listing.cost < 0 || listing.cost > sheet.gold)) return false;
       const searchable = [listing.item.name, listing.kind, listing.summary, listing.availability, listing.item.specialText].join(' ').toLowerCase();
       return tokens.every((token) => searchable.includes(token));
-    });
-  }, [query, kind, onlyAffordable, sheet.gold]);
+    }).sort((a, b) => sort === 'name' ? a.item.name.localeCompare(b.item.name)
+      : sort === 'price' ? a.cost - b.cost || a.item.name.localeCompare(b.item.name)
+      : a.kind.localeCompare(b.kind) || a.cost - b.cost || a.item.name.localeCompare(b.item.name));
+  }, [query, kind, onlyAffordable, sheet.gold, sort]);
 
   function changeFilters() {
     setVisibleCount(24);
@@ -274,6 +280,14 @@ function Merchant({
             </select>
           </label>
         </div>
+        <label className="block space-y-1">
+          <span className="text-xs font-semibold text-slate-300">Sort equipment</span>
+          <select value={sort} className={inputClass} onChange={(event) => { setSort(event.target.value); changeFilters(); }}>
+            <option value="type">Type, then value</option>
+            <option value="price">Value (low to high)</option>
+            <option value="name">Name</option>
+          </select>
+        </label>
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-300">
           <input type="checkbox" checked={onlyAffordable}
             onChange={(event) => { setOnlyAffordable(event.target.checked); changeFilters(); }}

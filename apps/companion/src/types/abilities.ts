@@ -7,6 +7,8 @@ export interface ClassLevelEvent {
   classId: string;
   /** Level in the chosen class after this event. */
   classLevel: number;
+  attributesAtLevel?: Partial<Record<'str' | 'vit' | 'agi' | 'int' | 'mnd' | 'chr', number>>;
+  trainedSkillsAtLevel?: string[];
 }
 
 export interface AbilitySlot {

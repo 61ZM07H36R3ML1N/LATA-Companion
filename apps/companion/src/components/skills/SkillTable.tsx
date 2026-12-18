@@ -1,26 +1,18 @@
 import { useState, useMemo } from 'react';
 import { Search, ShieldAlert, Award, Star } from 'lucide-react';
-import { SKILLS, ARMORS } from '../../data';
+import { SKILLS } from '../../data';
 import { useCharacterStore } from '../../store/useCharacterStore';
-import { getModifier, getTotalLevel } from '../../engine/formulas';
-import type { AttributeKey } from '../../types';
+import { calculateSkill } from '../../engine/skills';
+import { getBreakState } from '../../engine/breakGauge';
 
 interface SkillTableProps {
-  onRoll: (sides: number, label: string, explodes?: boolean) => void;
+  onRoll: (sides: number, label: string, explodes?: boolean, count?: number, modifier?: number) => void;
 }
 
 export default function SkillTable({ onRoll }: SkillTableProps) {
   const { sheet } = useCharacterStore();
   const [search, setSearch] = useState('');
   const [filterAttr, setFilterAttr] = useState<string>('all');
-
-  const totalLevel = useMemo(() => getTotalLevel(sheet), [sheet]);
-
-  const armorPenalty = useMemo(() => {
-    if (!sheet.equipped.armor?.id) return 0;
-    const foundArmor = ARMORS.find((a) => a.id === sheet.equipped.armor?.id);
-    return foundArmor?.checkPenalty || 0;
-  }, [sheet.equipped.armor]);
 
   const filteredSkills = useMemo(() => {
     return SKILLS.filter((s) => {
@@ -44,7 +36,7 @@ export default function SkillTable({ onRoll }: SkillTableProps) {
           />
         </div>
 
-        <div className="flex items-center gap-1 overflow-x-auto">
+        <div className="flex flex-wrap items-center gap-1">
           {['all', 'str', 'vit', 'agi', 'int', 'mnd', 'chr'].map((attr) => (
             <button
               key={attr}
@@ -63,24 +55,11 @@ export default function SkillTable({ onRoll }: SkillTableProps) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {filteredSkills.map((skill) => {
-          const isTrained = sheet.trainedSkills.some(
-            (ts) => skill.name != null && ts.toLowerCase() === skill.name.toLowerCase()
-          );
-          const isFocused = skill.name != null && (sheet.focusedSkills?.includes(skill.name) ?? false);
-          const attrMod = getModifier(sheet.baseAttributes[skill.attribute as AttributeKey]);
-          const baseLvlBonus = Math.floor(totalLevel / 2);
-
-          let penalty = 0;
-          if (skill.armorPenalty && armorPenalty < 0) {
-            penalty = armorPenalty;
-          }
-
-          const totalMod =
-            baseLvlBonus +
-            attrMod +
-            (isTrained ? 5 : 0) +
-            (isFocused ? 5 : 0) +
-            penalty;
+          const calculation = calculateSkill(sheet, skill.name);
+          const isTrained = calculation.trainingBonus > 0;
+          const isFocused = calculation.focusBonus > 0;
+          const penalty = calculation.armorPenalty;
+          const totalMod = calculation.total + getBreakState(sheet.breakStep).penalty;
 
           return (
             <div
@@ -121,14 +100,15 @@ export default function SkillTable({ onRoll }: SkillTableProps) {
               </div>
 
               <button
+                type="button" disabled={!calculation.canRoll}
                 onClick={() =>
                   onRoll(
                     20,
                     `${skill.name} Check (${totalMod >= 0 ? `+${totalMod}` : totalMod})`,
-                    false
+                    false, 1, totalMod
                   )
                 }
-                className="px-2.5 py-1 bg-arc-bg hover:bg-arc-cardHover border border-arc-border hover:border-arc-accent rounded font-mono font-bold text-arc-accent transition-all text-xs shadow-sm"
+                className="px-2.5 py-1 bg-arc-bg hover:bg-arc-cardHover border border-arc-border hover:border-arc-accent rounded font-mono font-bold text-arc-accent transition-all text-xs shadow-sm disabled:opacity-40"
               >
                 {totalMod >= 0 ? `+${totalMod}` : totalMod}
               </button>

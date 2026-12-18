@@ -96,7 +96,7 @@ export default function CompanionLayout({
           {/* Page content */}
           <main
             id="companion-content"
-            className="flex-1 p-4 sm:p-6 lg:p-8"
+            className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-8"
           >
             {children}
           </main>

@@ -1,5 +1,7 @@
 import type { AttributeKey, CharacterSheet } from '../types';
 import { SKILLS, ARMORS } from '../data';
+import { effectiveScore } from './characterResources';
+import { getBreakState } from './breakGauge';
 import { getModifier, getTotalLevel } from './formulas';
 
 export interface SkillCalculation {
@@ -55,7 +57,7 @@ export function calculateSkill(
   const halfLevel = Math.floor(getTotalLevel(sheet) / 2);
 
   const attributeModifier = getModifier(
-    sheet.baseAttributes[attribute],
+    effectiveScore(sheet, attribute),
   );
 
   const trainingBonus = isTrained ? 5 : 0;
@@ -75,6 +77,6 @@ export function calculateSkill(
       trainingBonus +
       focusBonus +
       armorPenalty,
-    canRoll: !('trainedOnly' in skill) || !skill.trainedOnly || isTrained,
+    canRoll: getBreakState(sheet.breakStep).canAct && (!('trainedOnly' in skill) || !skill.trainedOnly || isTrained),
   };
 }

@@ -30,7 +30,8 @@ describe('Adventure combat-only gear', () => {
     const loadout = screen.getByRole('region', { name: 'Readied loadout' });
     expect(within(loadout).getByText('Stone Hatchet')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Roll Damage' })).toBeInTheDocument();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Main Hand Weapon' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Off-Hand / Shield' })).not.toBeInTheDocument();
   });
 
   it('does not expose catalogue grants when the character has no readied weapon', () => {
@@ -40,7 +41,8 @@ describe('Adventure combat-only gear', () => {
     });
     render(<GearManager combatOnly onPublishRoll={vi.fn()} onCombatResult={vi.fn()} />);
     expect(screen.getByText(/No main weapon equipped/)).toBeInTheDocument();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Main Hand Weapon' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Off-Hand / Shield' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Roll Damage' })).not.toBeInTheDocument();
   });
 });

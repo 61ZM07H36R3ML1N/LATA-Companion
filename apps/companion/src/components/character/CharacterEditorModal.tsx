@@ -318,7 +318,7 @@ function CharacterEditorForm({
                 {trainedSkills.length} / {maxTrainedSkills} Trained
               </span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-48 overflow-y-auto p-1 bg-arc-bg rounded border border-arc-border">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:max-h-48 sm:overflow-y-auto p-1 bg-arc-bg rounded border border-arc-border">
               {SKILLS.map((skill) => {
                 const isClassSkill = selectedClass.classSkills.some((classSkill) =>
                   !!skill.name && skill.name.toLowerCase().startsWith(classSkill.toLowerCase()),
