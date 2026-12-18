@@ -432,7 +432,7 @@ function WeaponActions({ sheet, item, hand, dual, onResult }: {
 
   return <section className="space-y-3 rounded-lg border border-arc-border bg-arc-card p-3" aria-label={hand + ' weapon actions'}>
     <div><p className="text-xs text-slate-400">{hand}</p><p className="font-semibold text-slate-100">{item.name} · {item.damageDice} {item.damageType}</p></div>
-    {!resolution.canWield && <p className="text-amber-300">{resolution.reason}</p>}
+    {resolution.status !== 'ready' && <p className="text-amber-300">{resolution.reason}</p>}
     {skills.length > 1 && <div className="flex flex-wrap gap-2" aria-label="Attack skill">{skills.map(value => <button type="button" key={value} aria-pressed={skill === value}
       className={'rounded border border-arc-border px-3 py-2 ' + (skill === value ? 'text-arc-gold' : 'text-slate-400')}
       onClick={() => setSelectedSkill(value)}>{value}</button>)}</div>}
