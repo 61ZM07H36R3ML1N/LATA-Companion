@@ -6,36 +6,57 @@ This project follows the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 ---
 
-## [2.0.0-rc.1] — Release Candidate
+## [2.0.0-rc.1] - 2026-12-18
+
+### Project Rebirth — Release Candidate 1
+
+The Last Arc Companion has evolved from a digital character
+sheet into a dedicated tabletop companion application.
+
+This release candidate marks the transition from active
+development to backer release stabilization.
 
 ### Added
-- Redesigned Companion navigation and home dashboard.
-- Multi-character roster with independent character progression.
-- Character Studio for character creation and advancement.
-- Searchable Codex with Corebook and Atlas content.
-- Equipage workspace for inventory and equipment management.
-- Adventure workspace for combat, skills, resources and notes.
-- Centralized dice engine and session roll history.
-- Character roster recovery and improved backup tools.
-- Controlled PWA updates and offline application support.
+
+- Multi-character roster management.
+- Dedicated Character Studio workspace.
+- Adventure workspace for live tabletop gameplay.
+- Equipage workspace with merchant, inventory, and loadout management.
+- Searchable Val'Daera Codex.
+- Shared session dice and initiative tracking.
+- Character backup and roster recovery controls.
+- Progressive Web App offline asset and update notifications.
+- Isolated Cloudflare preview deployment workflow.
+- Automated release validation checks.
 
 ### Changed
-- Migrated to a pnpm and Turborepo monorepo.
-- Centralized shared game types and rules data.
-- Improved legacy character migration and save validation.
-- Introduced automated release validation and isolated preview deployment.
+
+- Restructured the project into a pnpm and Turborepo monorepo.
+- Centralized shared game data, types, and dice functionality.
+- Redesigned navigation around dedicated companion workspaces.
+- Improved character persistence and storage recovery.
+- Updated continuous integration for the monorepo architecture.
 
 ### Fixed
-- Break Gauge maximum step and broken-state handling.
-- Portrait isolation when switching characters.
-- Character reconciliation state handling.
-- Native JSON portrait import validation.
 
-### Known Limitations
-- Character data is stored locally on the device.
-- Cloud synchronization is not yet available.
-- Session dice history is temporary.
-- Whole-roster recovery files do not include portraits.
+- Duplicate version prefix in the companion header and footer.
+- Character portrait state synchronization.
+- Character reconciliation memoization issues.
+- JSON import type validation.
+- TypeScript, ESLint, and regression test failures.
+
+### Release Validation
+
+- Automated release checks passed.
+- Production build passed.
+- Desktop preview smoke testing passed.
+- Character and equipment persistence verified after reload.
+
+### Release Status
+
+This is a pre-release candidate. Mobile installation, offline
+gameplay, legacy character migration, and final backer
+acceptance testing remain pending.
 
 
 ## [0.4.42] - 2026-11-14

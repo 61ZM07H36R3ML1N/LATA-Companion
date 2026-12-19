@@ -72,7 +72,7 @@ export default function CompanionLayout({
 
             <div className="flex shrink-0 items-center gap-3">
               <span className="hidden rounded-md border border-arc-border px-2 py-1 text-[10px] text-slate-400 sm:inline">
-                v{__APP_VERSION__}
+                {__APP_VERSION__}
               </span>
 
               <button
@@ -139,7 +139,7 @@ export default function CompanionLayout({
               </p>
 
               <p className="text-[10px] text-slate-500">
-                Project Rebirth · v{__APP_VERSION__}
+                Project Rebirth · {__APP_VERSION__}
               </p>
 
             </div>
