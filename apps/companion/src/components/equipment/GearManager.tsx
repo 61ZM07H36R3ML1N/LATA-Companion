@@ -91,7 +91,7 @@ function ActiveGearManager({
       <BulkTracker sheet={sheet} />
 
       {combatOnly ? (
-        <section aria-label="Readied loadout" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <section aria-label="Readied loadout" className="workspace-loadout grid grid-cols-2 gap-2">
           {EQUIPPED_SLOTS.map((slot) => (
             <div key={slot} className="rounded-lg border border-arc-border bg-arc-card p-3">
               <p className="text-xs text-slate-400">{SLOT_LABELS[slot]}</p>
@@ -104,7 +104,7 @@ function ActiveGearManager({
         <>
           <p className="text-xs text-slate-400">Manual equipment setup (does not spend gold).</p>
           {/* Row 1: Weapons & Defenses */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="workspace-equipment-grid grid grid-cols-1 gap-2.5">
             <div className="p-2.5 bg-arc-card rounded border border-arc-border space-y-1">
               <label className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1">
                 <Swords size={12} /> Main Hand Weapon
@@ -219,7 +219,7 @@ function ActiveGearManager({
           </div>
 
           {/* Row 2: Specialized Class Gear (Masks, Tomes, Instruments) */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="workspace-equipment-grid grid grid-cols-1 gap-2.5">
             <div className="p-2.5 bg-arc-card rounded border border-arc-border space-y-1">
               <label className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1">
                 <Eye size={12} className="text-purple-400" /> Disguise Mask (Mstovari)
@@ -457,3 +457,4 @@ function WeaponActions({ sheet, item, hand, dual, onResult }: {
     {error && <p role="alert" className="text-rose-300">{error}</p>}
   </section>;
 }
+

@@ -40,3 +40,152 @@
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
   }
 }
+
+
+/* Adventure workspace: adapt to the space left after navigation, not the
+   monitor resolution. The JS observer allocates panes; container queries
+   adapt controls within each one. */
+.companion-shell {
+  --companion-header-height: calc(4rem + env(safe-area-inset-top, 0px));
+  --companion-bottom-offset: calc(4rem + env(safe-area-inset-bottom, 0px));
+}
+.companion-header { padding-top: env(safe-area-inset-top, 0px); padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); min-height: var(--companion-header-height); }
+.companion-main { padding-left: max(0.75rem, env(safe-area-inset-left, 0px)); padding-right: max(0.75rem, env(safe-area-inset-right, 0px)); }
+.companion-mobile-nav { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+.companion-sidebar { width: 4.5rem; }
+.companion-sidebar .navigation-detail, .companion-sidebar .navigation-collapse { display: none; }
+.companion-sidebar .navigation-item { justify-content: center; padding-inline: 0; }
+.companion-sidebar[data-size="expanded"] { width: 16rem; }
+.companion-sidebar[data-size="expanded"] .navigation-detail,
+.companion-sidebar[data-size="expanded"] .navigation-collapse { display: revert; }
+.companion-sidebar[data-size="expanded"] .navigation-expand { display: none; }
+.companion-sidebar[data-size="expanded"] .navigation-item { justify-content: flex-start; padding-inline: 1rem; }
+@media (min-width: 520px) { .navigation-more { display: none; } }
+@media (min-width: 640px) {
+  .companion-main { padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); }
+}
+@media (min-width: 1024px) {
+  .companion-shell { --companion-bottom-offset: 0px; }
+  .companion-main { padding-left: max(1.5rem, env(safe-area-inset-left, 0px)); padding-right: max(1.5rem, env(safe-area-inset-right, 0px)); }
+}
+@media (min-width: 1600px) {
+  .companion-sidebar[data-size="auto"] { width: 16rem; }
+  .companion-sidebar[data-size="auto"] .navigation-detail,
+  .companion-sidebar[data-size="auto"] .navigation-collapse { display: revert; }
+  .companion-sidebar[data-size="auto"] .navigation-expand { display: none; }
+  .companion-sidebar[data-size="auto"] .navigation-item { justify-content: flex-start; padding-inline: 1rem; }
+}
+
+.adventure-workspace { container: adventure / inline-size; width: 100%; }
+.adventure-overview { display: grid; gap: 0.75rem; align-items: start; }
+.adventure-resource-cards { container: resources / inline-size; }
+.workspace-grid { display: grid; align-items: start; min-width: 0; }
+.workspace-pane { container: pane / inline-size; min-width: 0; overflow-wrap: anywhere; }
+.workspace-status { top: var(--companion-header-height, 4rem); }
+.workspace-more-views { display: none; }
+.workspace-slot-editor { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.workspace-divider {
+  align-self: stretch; display: flex; align-items: center; justify-content: center;
+  min-height: 44px; cursor: col-resize; touch-action: none; border-radius: 4px;
+}
+.workspace-divider span { position: sticky; top: calc(var(--companion-header-height, 4rem) + 6rem); width: 3px; height: 48px; border-radius: 3px; background: var(--color-arc-border); }
+.workspace-divider:hover span, .workspace-divider:focus-visible span { background: var(--color-arc-accent); }
+.workspace-divider:focus-visible { outline: 2px solid var(--color-arc-accent); outline-offset: -2px; }
+.workspace-break-card { container: break-card / inline-size; }
+.workspace-skill-list { container: skills / inline-size; }
+@container break-card (min-width: 360px) { .workspace-break-steps { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@container resources (min-width: 510px) { .workspace-resource-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container pane (min-width: 610px) {
+  .workspace-initiative { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  .workspace-defenses, .workspace-loadout { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .workspace-equipment-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container skills (min-width: 600px) { .workspace-skill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container adventure (max-width: 679px) {
+  .workspace-secondary-view { display: none; }
+  .workspace-more-views { display: block; }
+}
+@container adventure (min-width: 930px) {
+  .adventure-overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); }
+}
+/* The one session dice instance moves between a pane and a compact dock. */
+.workspace-pane[data-panel="dice"]:not(.workspace-dice-dock) {
+  position: sticky; top: calc(var(--companion-header-height, 4rem) + 4.5rem);
+  max-height: calc(100dvh - var(--companion-header-height, 4rem) - var(--companion-bottom-offset, 4rem) - 5rem);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.workspace-dice-dock {
+  position: fixed; z-index: 40; right: max(0.5rem, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--companion-bottom-offset, 4rem) + 0.5rem);
+  width: min(25rem, calc(100% - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  max-height: min(55dvh, calc(100dvh - var(--companion-bottom-offset, 4rem) - var(--companion-header-height, 4rem) - 1rem));
+  overflow-y: auto; overscroll-behavior: contain; border-radius: 0.75rem;
+  box-shadow: 0 4px 24px #0008;
+}
+@media (max-height: 500px) {
+  .workspace-status { position: static; }
+  .workspace-pane[data-panel="dice"]:not(.workspace-dice-dock) { position: static; max-height: none; overflow-y: visible; }
+}
+
+/* Progressive enhancement: only applies when the browser actually reports
+   separate display segments. Continuous folding screens use normal reflow. */
+@media (horizontal-viewport-segments: 2) {
+  .companion-shell {
+    --segment-left: env(viewport-segment-width 0 0);
+    --segment-right: env(viewport-segment-width 1 0);
+    --hinge-gap: calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0));
+    --companion-bottom-offset: calc(4rem + env(safe-area-inset-bottom, 0px));
+  }
+  .companion-shell:not(.companion-shell--adventure) { width: var(--segment-left); }
+  .companion-sidebar { display: none !important; }
+  .companion-mobile-nav { display: block !important; width: var(--segment-left); right: auto; }
+  .companion-mobile-nav .navigation-compact { display: grid !important; }
+  .companion-mobile-nav .navigation-full { display: none !important; }
+  .companion-mobile-nav .navigation-more { display: block !important; }
+  .companion-nav-spacer { display: block !important; }
+  .companion-header, .companion-footer { width: var(--segment-left); }
+  .companion-main--adventure { padding: 0; max-width: none; }
+  .adventure-workspace { padding-block: 0.75rem; }
+  .adventure-overview, .workspace-grid {
+    grid-template-columns: minmax(0, var(--segment-left)) minmax(0, var(--segment-right)) !important;
+    column-gap: var(--hinge-gap); row-gap: 0; align-items: start;
+  }
+  .adventure-identity, .adventure-resource-cards, .workspace-pane:not(.workspace-dice-dock) { padding-inline: 0.5rem; }
+  .workspace-status, .workspace-toolbar {
+    width: var(--segment-left); padding-inline: 0.5rem;
+  }
+  .workspace-dice-dock {
+    right: auto; left: 0.5rem; width: min(25rem, calc(var(--segment-left) - 1rem));
+  }
+  .workspace-grid[data-count="1"] { grid-template-columns: minmax(0, var(--segment-left)) !important; }
+  .workspace-divider, .workspace-secondary-view { display: none; }
+  .workspace-more-views { display: block; }
+  .companion-shell .fixed.inset-0 { width: var(--segment-left); right: auto; }
+}
+
+/* Tabletop/book posture with vertically stacked (or more than two horizontal)
+   segments: keep the shell and its controls on the first usable segment.
+   The other display remains unobstructed rather than placing UI on a hinge. */
+@media (vertical-viewport-segments: 2), (horizontal-viewport-segments: 3), (vertical-viewport-segments: 3) {
+  .companion-shell { width: env(viewport-segment-width 0 0); --companion-bottom-offset: 4rem; }
+  .companion-sidebar { display: none !important; }
+  .companion-mobile-nav {
+    display: block !important; width: env(viewport-segment-width 0 0); right: auto;
+    bottom: calc(100dvh - env(viewport-segment-bottom 0 0));
+  }
+  .companion-mobile-nav .navigation-compact { display: grid !important; }
+  .companion-mobile-nav .navigation-full { display: none !important; }
+  .companion-mobile-nav .navigation-more { display: block !important; }
+  .companion-nav-spacer { display: block !important; }
+  .companion-shell .fixed.inset-0 { inset: 0 auto auto 0; width: env(viewport-segment-width 0 0); height: env(viewport-segment-height 0 0); }
+  .workspace-dice-dock {
+    left: 0.5rem; right: auto; width: min(25rem, calc(env(viewport-segment-width 0 0) - 1rem));
+    bottom: calc(100dvh - env(viewport-segment-bottom 0 0) + 4.5rem);
+    max-height: min(55dvh, calc(env(viewport-segment-height 0 0) - 5rem));
+  }
+}
+@media (vertical-viewport-segments: 2), (vertical-viewport-segments: 3) {
+  #root { height: env(viewport-segment-height 0 0); width: env(viewport-segment-width 0 0); overflow-y: auto; }
+  .companion-shell, .companion-shell > div { min-height: env(viewport-segment-height 0 0); }
+  .workspace-pane[data-panel="dice"]:not(.workspace-dice-dock) { position: static; max-height: none; overflow-y: visible; }
+}

@@ -14,8 +14,8 @@ export default function ResourceBar({ kind, current, max, onChange }: Props) {
   const steps = hp ? [-10, -1, 1, 10] : [-5, -1, 1, 5];
   const percentage = max > 0 ? Math.max(0, Math.min(100, current / max * 100)) : 0;
   return (
-    <section className="rounded-xl border border-arc-border bg-arc-card p-4 shadow-lg">
-      <div className="mb-2 flex items-center justify-between gap-2">
+    <section className="min-w-0 rounded-xl border border-arc-border bg-arc-card p-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 className={`flex items-center gap-2 text-sm font-bold ${hp ? 'text-rose-300' : 'text-cyan-300'}`}>
           <Icon size={19} aria-hidden="true" />{label}
         </h2>
@@ -29,7 +29,7 @@ export default function ResourceBar({ kind, current, max, onChange }: Props) {
         <div style={{ width: `${percentage}%` }}
           className={`h-full rounded-full bg-gradient-to-r transition-[width] duration-200 ${hp ? 'from-rose-600 to-rose-400' : 'from-cyan-600 to-cyan-300'}`} />
       </div>
-      <div className="mt-3 grid grid-cols-4 gap-2">
+      <div className="mt-2 grid grid-cols-4 gap-1">
         {steps.map(delta => (
           <button key={delta} type="button" onClick={() => onChange(delta)}
             aria-label={`${delta < 0 ? 'Decrease' : 'Increase'} ${label} by ${Math.abs(delta)}`}
@@ -41,3 +41,4 @@ export default function ResourceBar({ kind, current, max, onChange }: Props) {
     </section>
   );
 }
+

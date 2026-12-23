@@ -23,16 +23,16 @@ export default function SkillTable({ onRoll }: SkillTableProps) {
   }, [search, filterAttr]);
 
   return (
-    <div className="space-y-3 text-xs">
+    <div className="workspace-skill-list space-y-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2 bg-arc-card p-2.5 rounded-lg border border-arc-border">
         <div className="relative flex-1 min-w-35">
-          <Search size={14} className="absolute left-2.5 top-2 text-slate-400" />
+          <Search size={14} className="absolute left-2.5 top-4 text-slate-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search skills..."
-            className="w-full bg-arc-bg border border-arc-border rounded pl-8 pr-2 py-1 text-slate-200 focus:outline-none focus:border-arc-accent text-xs"
+            className="min-h-11 w-full bg-arc-bg border border-arc-border rounded pl-8 pr-2 py-1 text-slate-200 focus:outline-none focus:border-arc-accent text-xs"
           />
         </div>
 
@@ -41,7 +41,7 @@ export default function SkillTable({ onRoll }: SkillTableProps) {
             <button
               key={attr}
               onClick={() => setFilterAttr(attr)}
-              className={`px-2 py-1 rounded uppercase font-semibold text-[10px] transition-all ${
+              className={`min-h-9 px-2 py-1 rounded uppercase font-semibold text-[10px] transition-all ${
                 filterAttr === attr
                   ? 'bg-arc-accent text-slate-950 font-bold'
                   : 'bg-arc-bg text-slate-400 hover:text-slate-200 border border-arc-border'
@@ -53,7 +53,7 @@ export default function SkillTable({ onRoll }: SkillTableProps) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div className="workspace-skill-grid grid grid-cols-1 gap-2">
         {filteredSkills.map((skill) => {
           const calculation = calculateSkill(sheet, skill.name);
           const isTrained = calculation.trainingBonus > 0;
@@ -71,13 +71,13 @@ export default function SkillTable({ onRoll }: SkillTableProps) {
               }`}
             >
               <div className="flex flex-col min-w-0 pr-2">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-slate-200 truncate">{skill.name}</span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-bold text-slate-200 break-words">{skill.name}</span>
                   <span className="text-[10px] font-mono uppercase text-slate-400">
                     ({skill.attribute})
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 mt-0.5">
+                <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                   {isTrained && (
                     <span className="text-[9px] px-1 py-0.2 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-semibold flex items-center gap-0.5">
                       <Award size={10} /> Trained (+5)
@@ -108,7 +108,7 @@ export default function SkillTable({ onRoll }: SkillTableProps) {
                     false, 1, totalMod
                   )
                 }
-                className="px-2.5 py-1 bg-arc-bg hover:bg-arc-cardHover border border-arc-border hover:border-arc-accent rounded font-mono font-bold text-arc-accent transition-all text-xs shadow-sm disabled:opacity-40"
+                className="min-h-11 min-w-11 shrink-0 px-2.5 py-1 bg-arc-bg hover:bg-arc-cardHover border border-arc-border hover:border-arc-accent rounded font-mono font-bold text-arc-accent transition-all text-xs shadow-sm disabled:opacity-40"
               >
                 {totalMod >= 0 ? `+${totalMod}` : totalMod}
               </button>
