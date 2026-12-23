@@ -7,6 +7,7 @@ import type { CharacterSheet } from '../types';
 import { getDefaultCharacter, useCharacterStore } from '../store/useCharacterStore';
 import { appendSessionRoll, isInitiativeRoll } from '../engine/adventureSession';
 import AdventurePage from './AdventurePage';
+import { WORKSPACE_KEY } from '../engine/workspaceLayout';
 
 vi.mock('../components/character/CharacterPortrait', () => ({ default: () => null }));
 vi.mock('../components/combat/ResourceBar', () => ({
@@ -81,9 +82,13 @@ async function resetStore() {
   localStorage.removeItem('last-arc-character-storage');
   await useCharacterStore.persist.rehydrate();
 }
-beforeEach(resetStore);
+beforeEach(async () => {
+  localStorage.removeItem(WORKSPACE_KEY);
+  await resetStore();
+});
 afterEach(async () => {
   cleanup();
+  localStorage.removeItem(WORKSPACE_KEY);
   vi.restoreAllMocks();
   await resetStore();
 });
@@ -236,5 +241,47 @@ describe('Adventure workspace', () => {
     act(() => store().selectCharacter(second));
     expect(screen.getByRole('button', { name: 'Combat', pressed: true })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Lyra' })).toBeInTheDocument();
+  });
+});
+
+
+describe('workspace responsive transitions', () => {
+  it('preserves character and dice history when changing panel capacity', () => {
+    const original = window.innerWidth;
+    const setWidth = (width: number) => {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+      act(() => window.dispatchEvent(new Event('resize')));
+    };
+    try {
+      setWidth(1600);
+      add();
+      const { container } = open();
+      const workspace = () => container.querySelector('.adventure-workspace');
+      expect(workspace()).toHaveAttribute('data-panel-count', '3');
+      click('Roll test damage');
+      setWidth(390);
+      expect(workspace()).toHaveAttribute('data-panel-count', '1');
+      expect(store().sheet.currentHp).toBe(32);
+      fireEvent.click(screen.getByRole('button', { name: /Session dice/ }));
+      expect(screen.getByText('Dice history: 1')).toBeVisible();
+      setWidth(760);
+      expect(workspace()).toHaveAttribute('data-panel-count', '2');
+      setWidth(1600);
+      expect(workspace()).toHaveAttribute('data-panel-count', '3');
+      expect(screen.getByText('Dice history: 1')).toBeVisible();
+    } finally { setWidth(original); }
+  });
+
+  it('remembers presets and user panel count locally', () => {
+    add();
+    const first = open();
+    click('Customize layout');
+    click('Exploration preset');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Preferred panel count' }), { target: { value: '1' } });
+    expect(first.container.querySelector('.adventure-workspace')).toHaveAttribute('data-panel-count', '1');
+    first.unmount();
+    const second = open();
+    expect(second.container.querySelector('.adventure-workspace')).toHaveAttribute('data-panel-count', '1');
+    expect(screen.getByRole('button', { name: 'Skills', pressed: true })).toBeInTheDocument();
   });
 });

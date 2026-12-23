@@ -30,7 +30,7 @@ export default function CompanionLayout({
   );
 
   return (
-    <div className="min-h-dvh bg-arc-bg text-slate-100">
+    <div className={'companion-shell min-h-dvh bg-arc-bg text-slate-100' + (activeView === 'adventure' ? ' companion-shell--adventure' : '')}>
 
       <div className="flex min-h-dvh">
 
@@ -44,7 +44,7 @@ export default function CompanionLayout({
           {/* Application header */}
           <header
             className="
-              sticky top-0 z-30
+              companion-header sticky top-0 z-30
               flex min-h-16 items-center justify-between
               gap-4 border-b border-arc-border
               bg-arc-bg/95 px-4 backdrop-blur-xl
@@ -96,13 +96,13 @@ export default function CompanionLayout({
           {/* Page content */}
           <main
             id="companion-content"
-            className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 p-4 sm:p-6 lg:p-8"
+            className={'companion-main mx-auto w-full min-w-0 flex-1 p-3 sm:p-4 lg:p-6' + (activeView === 'adventure' ? ' companion-main--adventure' : ' max-w-[1440px]')}
           >
             {children}
           </main>
 
           {/* Application footer */}
-          <footer className="border-t border-arc-border bg-arc-card/40 px-6 py-8 text-center">
+          <footer className="companion-footer border-t border-arc-border bg-arc-card/40 px-6 py-8 text-center">
             <div className="mx-auto max-w-xl space-y-3">
 
               <p className="font-serif text-sm tracking-widest text-arc-gold">
@@ -147,7 +147,7 @@ export default function CompanionLayout({
 
           {/* Reserve space for mobile navigation */}
           <div
-            className="h-[calc(4rem+env(safe-area-inset-bottom))] lg:hidden"
+            className="companion-nav-spacer h-[calc(4rem+env(safe-area-inset-bottom))] lg:hidden"
             aria-hidden="true"
           />
 
